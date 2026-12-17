@@ -6,6 +6,7 @@ import type { WorkloadLine } from "@/lib/types";
 import { blankDraft, type DraftField, draftToLine, type FieldErrors } from "@/lib/workload/draft";
 import { LIMITS } from "@/lib/workload/schema";
 import { useWorkloadDrafts } from "@/lib/workload/store";
+import { type IntakeApplied, IntakePanel } from "./IntakePanel";
 import { LineEditor } from "./LineEditor";
 import { ReportView } from "./ReportView";
 
@@ -21,6 +22,8 @@ export function Calculator() {
   // Errors only appear after the first Calculate, so the user isn't scolded while typing.
   const [showErrors, setShowErrors] = useState(false);
   const [calculated, setCalculated] = useState<Calculated | null>(null);
+  // Fields the plain-English intake guessed, per line. In memory only: a reload clears the marks.
+  const [inferred, setInferred] = useState<Record<string, DraftField[]>>({});
   const reportRef = useRef<HTMLDivElement>(null);
 
   const results = drafts.map(draftToLine);
@@ -31,8 +34,23 @@ export function Calculator() {
   const errorCount = Object.values(errorsById).reduce((n, e) => n + Object.keys(e).length, 0);
   const inputsKey = JSON.stringify(drafts);
 
-  const setField = (id: string, field: DraftField, value: string) =>
+  const setField = (id: string, field: DraftField, value: string) => {
     updateDrafts((current) => current.map((d) => (d.id === id ? { ...d, [field]: value } : d)));
+    // Once the user touches a guessed value, it is theirs.
+    if (inferred[id]?.includes(field)) {
+      setInferred((m) => ({ ...m, [id]: m[id].filter((f) => f !== field) }));
+    }
+  };
+
+  const applyIntake = (result: IntakeApplied) => {
+    updateDrafts(() => result.drafts);
+    setInferred(result.inferred);
+    setCalculated(null);
+    setShowErrors(result.hasInvalid);
+    requestAnimationFrame(() =>
+      document.getElementById(`${result.drafts[0].id}-label`)?.focus(),
+    );
+  };
 
   const addLine = () =>
     updateDrafts((current) =>
@@ -65,6 +83,8 @@ export function Calculator() {
 
   return (
     <div className="flex flex-col gap-10">
+      <IntakePanel onApply={applyIntake} />
+
       <form onSubmit={calculate} noValidate className="flex flex-col gap-4" aria-label="Your LLM workload">
         {drafts.map((draft, i) => (
           <LineEditor
@@ -72,6 +92,7 @@ export function Calculator() {
             draft={draft}
             index={i}
             errors={showErrors ? errorsById[draft.id] : undefined}
+            inferred={inferred[draft.id]}
             canRemove={drafts.length > 1}
             onChange={(field, value) => setField(draft.id, field, value)}
             onRemove={() => removeLine(draft.id)}
@@ -100,7 +121,7 @@ export function Calculator() {
             : ""}
         </p>
         <p className="text-xs text-stone-500 sm:text-right">
-          Saved in this browser as you type. Nothing is sent anywhere.
+          Saved in this browser as you type. The form itself sends nothing anywhere.
         </p>
       </form>
 

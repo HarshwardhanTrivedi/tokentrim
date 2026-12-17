@@ -13,6 +13,8 @@ interface LineEditorProps {
   draft: DraftLine;
   index: number;
   errors?: FieldErrors;
+  /** Fields the plain-English intake guessed; marked until the user edits them. */
+  inferred?: DraftField[];
   canRemove: boolean;
   onChange: (field: DraftField, value: string) => void;
   onRemove: () => void;
@@ -23,7 +25,15 @@ const inputClass =
   "focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 " +
   "aria-invalid:border-red-600 aria-invalid:ring-red-600/20";
 
-export function LineEditor({ draft, index, errors, canRemove, onChange, onRemove }: LineEditorProps) {
+export function LineEditor({
+  draft,
+  index,
+  errors,
+  inferred,
+  canRemove,
+  onChange,
+  onRemove,
+}: LineEditorProps) {
   const id = (field: DraftField) => `${draft.id}-${field}`;
 
   /** Label, control and its error message, wired together for screen readers. */
@@ -31,8 +41,13 @@ export function LineEditor({ draft, index, errors, canRemove, onChange, onRemove
     const error = errors?.[name];
     return (
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={id(name)} className="text-sm font-medium text-stone-800">
+        <label htmlFor={id(name)} className="flex items-center gap-2 text-sm font-medium text-stone-800">
           {label}
+          {inferred?.includes(name) && (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
+              Guessed<span className="sr-only">, please check</span>
+            </span>
+          )}
         </label>
         {control}
         {hint && !error && (
