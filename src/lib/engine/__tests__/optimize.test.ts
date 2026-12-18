@@ -24,7 +24,7 @@ const SAMPLES: WorkloadLine[] = [
   line({ id: "l2", quality: "frontier", modelId: "claude-fable-5-2", taskType: "code" }),
   line({ id: "l3", taskType: "classification", quality: "cheapest", requestsPerMonth: 200_000 }),
   line({ id: "l4", modelId: "deepseek-flash", taskType: "summarisation", batchableShare: 1 }),
-  line({ id: "l5", modelId: "gemini-3.1-pro-preview", avgInputTokens: 250_000, quality: "frontier" }),
+  line({ id: "l5", modelId: "gpt-6.2-sol", avgInputTokens: 300_000, quality: "frontier" }),
   line({ id: "l6", modelId: "openai/gpt-oss-20b", cacheablePrefixShare: 0, batchableShare: 0 }),
 ];
 

@@ -46,6 +46,11 @@ export interface ModelPricing {
   longContext?: { thresholdTokens: number } & PriceBand;
   /** Multiplier applied to all token prices in batch mode (0.5 = 50% off). null = no batch API. */
   batchMultiplier: number | null;
+  /**
+   * Whether the cached-input discount still applies to batched requests. Most providers stack the
+   * two; Groq bills every batch token at the batch rate and drops the cache discount. Default true.
+   */
+  cacheStacksWithBatch?: boolean;
   /** True when the model weights are openly available (served here by a hosted provider). */
   openWeight: boolean;
   sourceUrl: string;

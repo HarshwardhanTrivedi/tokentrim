@@ -15,6 +15,26 @@ describe("monthlyCost", () => {
     const haiku = getModel("claude-haiku-5-5");
     expect(priceBandFor(haiku, 100_000).inputPerM).toBe(0.1);
     expect(priceBandFor(haiku, 100_001).inputPerM).toBe(0.5);
+    // OpenAI bills the whole request at "Long" rates above 272K input tokens.
+    const astra = getModel("gpt-6.3-astra");
+    expect(priceBandFor(astra, 272_000).outputPerM).toBe(40);
+    expect(priceBandFor(astra, 272_001).outputPerM).toBe(60);
+  });
+
+  it("drops the cache discount on batched Groq requests, where the two don't stack", () => {
+    const groq = getModel("openai/gpt-oss-120b");
+    const long = { requestsPerMonth: 1_000, avgInputTokens: 10_000, avgOutputTokens: 0 };
+    const both = { cacheablePrefixShare: 0.8, batchableShare: 1 };
+    // Every request batched: billed at half the uncached input price, as if caching were off.
+    expect(monthlyCost(groq, long, both)).toBeCloseTo(
+      monthlyCost(groq, long, { cacheablePrefixShare: 0, batchableShare: 1 }),
+      9,
+    );
+    // Anthropic stacks them, so caching still lowers the all-batch bill.
+    const sonnet = getModel("claude-sonnet-5-5");
+    expect(monthlyCost(sonnet, long, both)).toBeLessThan(
+      monthlyCost(sonnet, long, { cacheablePrefixShare: 0, batchableShare: 1 }),
+    );
   });
 
   it("gives no caching saving when the repeated prefix is too short to cache", () => {

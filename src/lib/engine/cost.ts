@@ -65,8 +65,11 @@ export function monthlyCost(
   const perRequest = costPerRequest(band, slice, cachedShare);
   const batchShare = model.batchMultiplier === null ? 0 : options.batchableShare;
   const batchMultiplier = model.batchMultiplier ?? 1;
+  // Where the provider doesn't stack the discounts, batched requests pay the uncached batch rate.
+  const batchPerRequest =
+    model.cacheStacksWithBatch === false ? costPerRequest(band, slice, 0) : perRequest;
 
   const syncCost = perRequest * slice.requestsPerMonth * (1 - batchShare);
-  const batchCost = perRequest * batchMultiplier * slice.requestsPerMonth * batchShare;
+  const batchCost = batchPerRequest * batchMultiplier * slice.requestsPerMonth * batchShare;
   return syncCost + batchCost;
 }
