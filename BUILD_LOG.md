@@ -39,3 +39,31 @@ One entry per day, written at the end of each day. Assumptions I made instead of
 - The report page is light-mode only for now, so screenshots look the same for everyone.
 
 **Tomorrow:** Write `MODEL_TIERS.md` with a public source for every tier placement, add the missing DeepSeek and Groq models, re-check every price against the official pages, deploy to Vercel, and send interview requests to people who pay for LLM APIs.
+
+## Day 3 — 2026-12-18
+**Hours worked:** 3
+**Shipped today:**
+- Plain-English intake, pushed at 02:19 in one batch (6 commits, which is why they share a timestamp): `POST /api/intake` calls an LLM with structured output, validates the answer against a Zod schema, marks guessed fields, and shows the lines for review before any cost is calculated. If the call fails, times out or returns bad data, the manual form keeps working. Per-IP rate limit (4/minute, 25/day), 2,000-character input cap, and a daily spend cap that reserves each call's worst-case cost. Prompt and schema in `PROMPTS.md`.
+- Re-checked every price on the official pages, using Claude Code to read them. Three real errors fixed:
+  - Google: "Gemini 3.5 Flash" is not a text model on Google's pricing page (its $1.50 / $9 price belongs to a video model), and the flagship was an older preview. Replaced with Gemini 4 Carbon, Gemini 4 Neon, Gemini 4 Hydrogen and Gemini 3.5 Flash-Lite.
+  - OpenAI: above 272K input tokens the whole request is billed at "Long" rates (Astra $16 / $60 instead of $8 / $40). Added to the catalogue.
+  - Groq: its caching and batch discounts don't stack. The engine was stacking them for every provider; it now has a per-model flag.
+- Quality tiers re-derived from public benchmarks: one rule per task type (LMArena Text for chat; Artificial Analysis Intelligence Index, AA-LCR, Terminal-Bench 4.1 and GDPval-AA for the rest), with every score and judgment call in `MODEL_TIERS.md`.
+- README rewritten: what the app is, quick start, environment variables, deployment and five decisions.
+- Tests up to 37: OpenAI long-context switch, Groq's non-stacking discounts, catalogue/tier consistency, plus the intake tests.
+
+**Learned:**
+- gpt-oss-120b was rated tier 2 for chat and tier 1 for classification on a hunch. On Arena it scores 1,352, about 100 points below every other priced model, and that one rating was producing a 98% "saving" for a GPT-6.3 Astra chatbot. The same workload now recommends Gemini 3.5 Flash-Lite, which Arena supports.
+- Leaderboards test each model at its highest reasoning effort, so the tiers describe a model's best case. I note this in `MODEL_TIERS.md` rather than pretend the scores are exact.
+- With `core.autocrlf` on, Git checks Markdown out with CRLF line endings on Windows, so the `PROMPTS.md` drift test failed locally while passing in CI. The test now normalises line endings.
+
+**Stuck on:**
+- DeepSeek's API offers only two models, and Groq has only two production models with a public price, so neither has a mid-tier model. Documented in `PRICING_SOURCES.md` instead of adding a model that doesn't exist.
+- The intake defaults to Claude Opus 5.5 with a 4,000-token output limit, about $0.09 worst case per call, so the $4/day cap covers only around 45 uses a day. Needs a decision on a cheaper default.
+
+**Assumptions made today:**
+- Each task type is judged by one benchmark with fixed thresholds set at natural gaps in today's scores (`MODEL_TIERS.md`). Where the main score is missing, a named fallback benchmark is used.
+- Gemini cache writes cost the normal input price until 2027-01-12, when Google adds a 1.25x premium for Gemini 4; the catalogue will need updating then.
+- When a line's average prompt is above a long-context threshold, the whole line is priced at the long rate.
+
+**Tomorrow:** Deploy to Vercel. Build lead capture: email form after the report, stored in a real database, with a transactional email linking to the report. Then the shareable report URL with email and company stripped out, and a generated Open Graph image showing the saving.
