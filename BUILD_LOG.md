@@ -53,7 +53,7 @@ One entry per day, written at the end of each day. Assumptions I made instead of
 - Tests up to 37: OpenAI long-context switch, Groq's non-stacking discounts, catalogue/tier consistency, plus the intake tests.
 
 **Learned:**
-- gpt-oss-120b was rated tier 2 for chat and tier 1 for classification on a hunch. On Arena it scores 1,352, about 100 points below every other priced model, and that one rating was producing a 98% "saving" for a GPT-6.3 Astra chatbot. The same workload now recommends Gemini 3.5 Flash-Lite, which Arena supports.
+- gpt-oss-120b was rated tier 2 for chat and tier 1 for classification on a hunch. On Arena it scores 1,352, 70 points below the next-lowest model in the catalogue that has a score, and that one rating was producing a 98% "saving" for a GPT-6.3 Astra chatbot. The same workload now recommends Gemini 3.5 Flash-Lite, which Arena supports.
 - Leaderboards test each model at its highest reasoning effort, so the tiers describe a model's best case. I note this in `MODEL_TIERS.md` rather than pretend the scores are exact.
 - With `core.autocrlf` on, Git checks Markdown out with CRLF line endings on Windows, so the `PROMPTS.md` drift test failed locally while passing in CI. The test now normalises line endings.
 
