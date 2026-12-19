@@ -1,10 +1,9 @@
 /**
  * Abuse protection for the intake endpoint: a per-IP rate limit and a daily spend cap.
  *
- * Both are in memory. On Vercel each warm function instance keeps its own copy, so these
- * are a first line, not the guarantee. The hard guarantee that we can't spend more than
- * $5 a day is the spend limit set on the API key's workspace, plus the per-call worst case
- * below. Clock is injected so tests don't depend on real time.
+ * These in-memory versions are used only when no database is configured. On Vercel each warm
+ * function instance keeps its own copy, so with a database the endpoint uses the shared
+ * versions in lib/limits.ts instead. Clock is injected so tests don't depend on real time.
  */
 
 export interface RateLimitConfig {

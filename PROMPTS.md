@@ -6,7 +6,7 @@ TokenTrim makes one kind of LLM call: the plain-English intake. Everything else 
 
 **Where:** `src/lib/intake/prompt.ts` (prompt), `src/lib/intake/client.ts` (the call), `src/app/api/intake/route.ts` (the endpoint).
 
-**Model:** set by the `INTAKE_MODEL` environment variable, `claude-opus-5-5` when unset. Effort is set to `low` because this is extraction, not reasoning. `max_tokens` is 4,000.
+**Model:** set by the `INTAKE_MODEL` environment variable, `claude-haiku-5-5` when unset. Effort is set to `low` because this is extraction, not reasoning. `max_tokens` is 4,000.
 
 **Output format:** structured outputs (`output_config.format`) with a JSON schema generated from the Zod schema `IntakeOutputSchema` in `src/lib/intake/schema.ts`. The schema lists the model IDs as an enum, so the model can only name a model we have prices for.
 
@@ -90,7 +90,7 @@ The visitor's text, trimmed and capped at 2,000 characters, wrapped like this:
 
 ### Cost control
 
-Before each call the route reserves the worst case: input at 3 characters per token (an overestimate) plus the full 4,000 output tokens. With Opus 5.5 prices ($4 in, $20 out per million) that is about $0.09. The call settles to its real cost afterwards. The daily budget is `INTAKE_DAILY_BUDGET_USD` (default $4) and can never be set above $5 in code. Because Vercel can run several instances, each with its own counter, the hard limit is the spend limit on the API key's workspace in the provider console, set to stay under $5 a day.
+Before each call the route reserves the worst case: input at 3 characters per token (an overestimate) plus the full 4,000 output tokens. With Haiku 5.5 prices ($0.10 in, $0.50 out per million) that is about $0.002, so the default budget covers roughly 1,900 calls a day. The client never retries, so one reservation always covers one call. The call settles to its real cost afterwards. The daily budget is `INTAKE_DAILY_BUDGET_USD` (default $4) and can never be set above $5 in code. With `DATABASE_URL` set, the counter is one Postgres row per day, updated in a single atomic statement, so every server instance shares the same budget; if the database can't be reached, the call is refused. Without a database each instance keeps its own counter, so also set a spend limit on the API key's workspace in the provider console as a second lock.
 
 ### Prompt injection
 

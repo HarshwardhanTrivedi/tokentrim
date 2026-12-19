@@ -1,4 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { getDb } from "@/lib/db";
+import { fail, readJson } from "@/lib/http";
 import {
   callIntakeModel,
   INTAKE_MAX_OUTPUT_TOKENS,
@@ -9,6 +11,7 @@ import {
 import { clientIp, costUsd, RateLimiter, SpendLedger, worstCaseCostUsd } from "@/lib/intake/guard";
 import { interpretIntake } from "@/lib/intake/interpret";
 import { IntakeRequestSchema, MAX_INTAKE_CHARS } from "@/lib/intake/schema";
+import { reserveSpend, settleSpend, takeHits } from "@/lib/limits";
 
 /**
  * POST /api/intake  { text }  ->  { drafts, inferred, invalid, note, truncated }
@@ -25,36 +28,54 @@ const dailyCap = Math.min(
   HARD_DAILY_CAP_USD,
 );
 
-const limiter = new RateLimiter({ perMinute: 4, perDay: 25 });
+const PER_MINUTE = 4;
+const PER_DAY = 25;
+const limiter = new RateLimiter({ perMinute: PER_MINUTE, perDay: PER_DAY });
 const ledger = new SpendLedger(dailyCap);
 
-const fail = (status: number, error: string, extra: Record<string, unknown> = {}) =>
-  Response.json({ error, ...extra }, { status });
+/**
+ * Rate limit and budget in one place. With a database both are shared by every server
+ * instance; if the database is down we refuse the call rather than spend uncounted.
+ */
+async function admit(who: string, reserved: number) {
+  const db = getDb();
+  const now = Date.now();
+  if (!db) {
+    if (!limiter.take(who).allowed) return { refusal: fail(429, "rate_limited") };
+    if (!ledger.reserve(reserved)) return { refusal: fail(503, "ai_paused_today") };
+    return { settle: async (actual: number) => ledger.settle(reserved, actual) };
+  }
+  try {
+    const allowed = await takeHits(db, [
+      { name: "intake:ip", who, max: PER_MINUTE, windowSeconds: 60 },
+      { name: "intake:ip", who, max: PER_DAY, windowSeconds: 86_400 },
+    ]);
+    if (!allowed) return { refusal: fail(429, "rate_limited") };
+    if (!(await reserveSpend(db, reserved, dailyCap, now))) {
+      return { refusal: fail(503, "ai_paused_today") };
+    }
+  } catch (error) {
+    console.error("Could not check the intake limits:", error);
+    return { refusal: fail(503, "ai_unavailable") };
+  }
+  return {
+    // If settling fails the full reservation stays counted, which errs on the safe side.
+    settle: (actual: number) =>
+      settleSpend(db, reserved, actual, now).catch((error) =>
+        console.error("Could not settle the intake spend:", error),
+      ),
+  };
+}
 
 export async function POST(request: Request) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) return fail(503, "ai_unavailable");
 
-  // Refuse oversized bodies before parsing them.
-  const length = Number(request.headers.get("content-length") ?? 0);
-  if (length > MAX_INTAKE_CHARS * 4 + 100) return fail(413, "too_long");
-
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return fail(400, "bad_request");
-  }
+  const maxBytes = MAX_INTAKE_CHARS * 4 + 100;
+  if (Number(request.headers.get("content-length") ?? 0) > maxBytes) return fail(413, "too_long");
+  const body = await readJson(request, maxBytes);
   const input = IntakeRequestSchema.safeParse(body);
   if (!input.success) return fail(400, "bad_input", { message: input.error.issues[0]?.message });
-
-  const rate = limiter.take(clientIp(request.headers));
-  if (!rate.allowed) {
-    return Response.json(
-      { error: "rate_limited" },
-      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
-    );
-  }
 
   const rates = intakeRates(intakeModel());
   const reserved = worstCaseCostUsd(
@@ -62,7 +83,8 @@ export async function POST(request: Request) {
     INTAKE_PROMPT_OVERHEAD_CHARS + input.data.text.length,
     INTAKE_MAX_OUTPUT_TOKENS,
   );
-  if (!ledger.reserve(reserved)) return fail(503, "ai_paused_today");
+  const admission = await admit(clientIp(request.headers), reserved);
+  if (admission.refusal) return admission.refusal;
 
   let actual = 0;
   try {
@@ -81,6 +103,6 @@ export async function POST(request: Request) {
     if (error instanceof Anthropic.APIError) return fail(502, "ai_error");
     throw error;
   } finally {
-    ledger.settle(reserved, actual);
+    await admission.settle(actual);
   }
 }

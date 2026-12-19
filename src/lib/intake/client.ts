@@ -14,8 +14,12 @@ import type { TokenRates } from "./guard";
 export const INTAKE_MAX_OUTPUT_TOKENS = 4000;
 const TIMEOUT_MS = 25_000;
 
+/**
+ * Reading a short description into fields is small extraction work, so the default is the
+ * cheapest Claude model. INTAKE_MODEL swaps it without a code change.
+ */
 export function intakeModel(): string {
-  return process.env.INTAKE_MODEL?.trim() || "claude-opus-5-5";
+  return process.env.INTAKE_MODEL?.trim() || "claude-haiku-5-5";
 }
 
 /** Prices from our own catalog; an unknown model is priced high so the cap stays safe. */
@@ -32,7 +36,8 @@ export type IntakeCallResult =
   | { kind: "refused" | "truncated" | "unparsed"; inputTokens: number; outputTokens: number };
 
 export async function callIntakeModel(apiKey: string, text: string): Promise<IntakeCallResult> {
-  const client = new Anthropic({ apiKey, timeout: TIMEOUT_MS, maxRetries: 1 });
+  // No retries: the budget reserves one call, and the visitor can simply press the button again.
+  const client = new Anthropic({ apiKey, timeout: TIMEOUT_MS, maxRetries: 0 });
   const response = await client.messages.parse({
     model: intakeModel(),
     max_tokens: INTAKE_MAX_OUTPUT_TOKENS,
