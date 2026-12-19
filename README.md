@@ -27,20 +27,48 @@ npm test
 
 ### Environment variables
 
-The calculator works with no environment variables at all. Only the plain-English intake needs a key; without one, the app tells the visitor the AI is off and they fill in the form by hand.
+The calculator works with no environment variables at all. Each feature below switches on when its variables are set; without them, the app tells the visitor that part is off.
 
 | Variable | Required | Default | What it does |
 |---|---|---|---|
 | `ANTHROPIC_API_KEY` | For the plain-English intake | – | Server-side key for the intake call. Never sent to the browser. |
-| `INTAKE_MODEL` | No | `claude-opus-5-5` | Model used to turn a description into workload lines. |
+| `INTAKE_MODEL` | No | `claude-haiku-5-5` | Model used to turn a description into workload lines. |
 | `INTAKE_DAILY_BUDGET_USD` | No | `4` | Daily spend cap for the intake endpoint. Each call reserves its worst-case cost before running. |
+| `DATABASE_URL` | For saving, sharing and leads | – | Any Postgres (Neon, Supabase, your own). Also makes rate limits and the AI budget shared across servers. |
+| `RESEND_API_KEY` | For report emails | – | Without it, leads are still saved and the visitor is told the email didn't send. |
+| `EMAIL_FROM` | For emailing anyone but yourself | `TokenTrim <onboarding@resend.dev>` | Sender address on a domain verified in Resend. The default only delivers to your own Resend account address. |
+| `SITE_URL` | No | Vercel's production URL | Base address for report links and share previews. |
 
-Put them in `.env.local` for local development (it is git-ignored). Also set a spend limit on the API key's workspace in the Anthropic Console: the in-app cap is per server instance, so the workspace limit is the hard guarantee that a visitor can't run up more than $5 a day.
+Put them in `.env.local` for local development (it is git-ignored). Also set a spend limit on the API key's workspace in the Anthropic Console as a second lock.
+
+### Database
+
+Create the tables once per database (safe to repeat):
+
+```bash
+npm run db:setup
+```
+
+To develop without a hosted database, run a local Postgres in a second terminal with `npm run db:dev` and put this in `.env.local` before `npm run db:setup`:
+
+```
+DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/postgres
+```
+
+### Abuse protection
+
+| Endpoint | Per IP | Input limit | Other |
+|---|---|---|---|
+| `POST /api/intake` | 4 a minute, 25 a day | 2,000 characters | Daily spend cap, never above $5 |
+| `POST /api/reports` | 5 a minute, 50 a day | 8 KB, 10 lines | |
+| `POST /api/leads` | 3 a minute, 20 a day | 2 KB | 3 emails a day per address, honeypot field |
+
+When the spend cap is hit, the intake pauses until midnight UTC and the visitor is pointed to the form. IPs and email addresses used for rate limiting are stored only as hashes; counters older than two days are deleted when the next lead comes in.
 
 ### Deploy
 
 1. Import the GitHub repo at [vercel.com/new](https://vercel.com/new). Vercel detects Next.js; no build settings are needed.
-2. Add the environment variables above under Project → Settings → Environment Variables.
+2. Add the environment variables above under Project → Settings → Environment Variables, and run `npm run db:setup` against the production database.
 3. Deploy. Every push to `main` redeploys.
 
 ## How it works
@@ -49,6 +77,8 @@ Put them in `.env.local` for local development (it is git-ignored). Also set a s
 - **Prices** (`src/lib/pricing/catalog.ts`): 19 models from OpenAI, Anthropic, Google, Mistral, DeepSeek and open-weight models on Groq. Every price traces to an official page in [PRICING_SOURCES.md](PRICING_SOURCES.md).
 - **Quality tiers** (`src/lib/pricing/tiers.ts`): which models are good enough for which task, derived from one public benchmark per task type. Rules and scores are in [MODEL_TIERS.md](MODEL_TIERS.md).
 - **Plain-English intake** (`src/lib/intake/`, `src/app/api/intake/`): the only place an LLM is used. It turns a description into form fields, validated against a schema, marks guessed values, and shows them for review before anything is calculated. Prompts are in [PROMPTS.md](PROMPTS.md).
+
+- **Saved reports and leads** (`src/lib/reports/`, `db/schema.sql`): the server stores the inputs and recalculates the savings itself. Email and company live in a separate table, and the public page at `/r/<id>` replaces the names typed for each workload, so it shows only models, volumes and savings. Each report has its own Open Graph image.
 
 ## Decisions
 
