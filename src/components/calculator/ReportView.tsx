@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { getModel } from "@/lib/pricing/catalog";
 import type { LineResult, ModelOption, Report } from "@/lib/engine/optimize";
 import { formatCount, formatUsd, LEVER_LABEL, QUALITY_LABEL, TASK_LABEL, TIER_LABEL } from "@/lib/labels";
@@ -7,7 +8,11 @@ import { LeverChart } from "./LeverChart";
 interface ReportViewProps {
   report: Report;
   lines: WorkloadLine[];
-  stale: boolean;
+  stale?: boolean;
+  /** "public" is the shared page: same numbers, worded for someone who isn't the owner. */
+  audience?: "owner" | "public";
+  /** Rendered between the summary and the line-by-line detail. */
+  children?: ReactNode;
 }
 
 function Headline({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
@@ -25,13 +30,13 @@ function Headline({ label, value, accent }: { label: string; value: string; acce
   );
 }
 
-function Verdict({ report }: { report: Report }) {
+function Verdict({ report, isPublic }: { report: Report; isPublic: boolean }) {
   if (report.verdict === "already-efficient") {
     return (
       <div className="rounded-2xl border border-stone-300 bg-stone-100 p-5">
-        <p className="font-semibold text-stone-900">Your setup is already efficient.</p>
+        <p className="font-semibold text-stone-900">{isPublic ? "This setup" : "Your setup"} is already efficient.</p>
         <p className="mt-1 text-sm text-stone-700">
-          Switching models, caching and batching would save you under $50 a month, so we won&apos;t
+          Switching models, caching and batching would save under $50 a month, so we won&apos;t
           pretend otherwise. Prices drop often, though: this is worth re-checking when they do.
         </p>
       </div>
@@ -41,13 +46,21 @@ function Verdict({ report }: { report: Report }) {
     return (
       <div className="rounded-2xl bg-emerald-900 p-5 text-white sm:p-6">
         <p className="text-lg font-semibold">
-          You could keep {formatUsd(report.savingAnnual)} a year.
+          {isPublic ? "This team" : "You"} could keep {formatUsd(report.savingAnnual)} a year.
         </p>
         <p className="mt-1 text-sm text-emerald-100">
           At this volume, Meterline&apos;s committed-use capacity and routing gateway can capture
-          these savings for you without a rewrite: one endpoint, the right model per request, and
+          these savings without a rewrite: one endpoint, the right model per request, and
           a discount on top.
         </p>
+        {!isPublic && (
+          <a
+            href="#save-report"
+            className="mt-4 inline-block rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-emerald-900 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            Hear from Meterline
+          </a>
+        )}
       </div>
     );
   }
@@ -169,13 +182,16 @@ function LineCard({ r, line }: { r: LineResult; line: WorkloadLine }) {
   );
 }
 
-export function ReportView({ report, lines, stale }: ReportViewProps) {
+export function ReportView({ report, lines, stale, audience = "owner", children }: ReportViewProps) {
+  const isPublic = audience === "public";
+  const Heading = isPublic ? "h1" : "h2";
+  const Subheading = isPublic ? "h2" : "h3";
   const byId = new Map(lines.map((l) => [l.id, l]));
   return (
     <section aria-labelledby="report-heading" className="flex flex-col gap-5">
-      <h2 id="report-heading" tabIndex={-1} className="text-2xl font-semibold text-stone-900 outline-none">
-        Your report
-      </h2>
+      <Heading id="report-heading" tabIndex={-1} className="text-2xl font-semibold text-stone-900 outline-none">
+        {isPublic ? "LLM cost report" : "Your report"}
+      </Heading>
 
       {stale && (
         <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -184,8 +200,8 @@ export function ReportView({ report, lines, stale }: ReportViewProps) {
       )}
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Headline label="You spend today" value={`${formatUsd(report.currentMonthly)}/mo`} />
-        <Headline label="You could spend" value={`${formatUsd(report.optimisedMonthly)}/mo`} />
+        <Headline label={isPublic ? "Spend today" : "You spend today"} value={`${formatUsd(report.currentMonthly)}/mo`} />
+        <Headline label={isPublic ? "Could be" : "You could spend"} value={`${formatUsd(report.optimisedMonthly)}/mo`} />
         <Headline label="Annual saving" value={formatUsd(report.savingAnnual)} accent />
       </div>
       {report.savingByLever.committed > 0 && (
@@ -195,11 +211,13 @@ export function ReportView({ report, lines, stale }: ReportViewProps) {
         </p>
       )}
 
-      <Verdict report={report} />
+      <Verdict report={report} isPublic={isPublic} />
 
       <LeverChart savingByLever={report.savingByLever} />
 
-      <h3 className="mt-2 text-xl font-semibold text-stone-900">Line by line</h3>
+      {children}
+
+      <Subheading className="mt-2 text-xl font-semibold text-stone-900">Line by line</Subheading>
       {report.lines.map((r) => {
         const line = byId.get(r.lineId);
         return line ? <LineCard key={r.lineId} r={r} line={line} /> : null;
