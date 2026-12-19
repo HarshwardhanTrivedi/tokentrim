@@ -9,6 +9,7 @@ import { useWorkloadDrafts } from "@/lib/workload/store";
 import { type IntakeApplied, IntakePanel } from "./IntakePanel";
 import { LineEditor } from "./LineEditor";
 import { ReportView } from "./ReportView";
+import { SaveReport } from "./SaveReport";
 
 interface Calculated {
   report: Report;
@@ -131,7 +132,9 @@ export function Calculator() {
             report={calculated.report}
             lines={calculated.lines}
             stale={calculated.inputsKey !== inputsKey}
-          />
+          >
+            <SaveReport key={calculated.inputsKey} report={calculated.report} lines={calculated.lines} />
+          </ReportView>
         )}
       </div>
     </div>
