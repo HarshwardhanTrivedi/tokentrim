@@ -67,3 +67,31 @@ One entry per day, written at the end of each day. Assumptions I made instead of
 - When a line's average prompt is above a long-context threshold, the whole line is priced at the long rate.
 
 **Tomorrow:** Deploy to Vercel. Build lead capture: email form after the report, stored in a real database, with a transactional email linking to the report. Then the shareable report URL with email and company stripped out, and a generated Open Graph image showing the saving.
+
+## Day 4 — 2026-12-19
+**Hours worked:** 3
+**Shipped today:**
+- Storage: a Postgres schema (`db/schema.sql`) with separate tables for reports and leads, set up with `npm run db:setup`. The browser sends only inputs; the server works out the savings it stores.
+- Lead capture: email with optional company, role and monthly spend band. Setups with little to save get "Tell me when prices drop for my stack" instead. The lead is saved before the email is tried, so a mail failure doesn't lose it.
+- Report email through Resend, with a link to the report and nothing the visitor typed.
+- Public report page at `/r/<id>` with a generated Open Graph image showing the annual saving, X card tags, share buttons and a "Check your own bill" button.
+- Abuse protection stored in Postgres: per-IP limits on all three endpoints, three emails a day per address, a honeypot field and request size limits.
+- Tests up to 48. The storage tests run the real schema on an in-process Postgres (PGlite).
+- Used Claude Code to write and browser-test today's code.
+
+**Learned:**
+- The $5/day AI cap from Day 3 wasn't a real cap: each server instance counted its own spend, and the API client could retry a call that had been budgeted once. It is now one database row updated in a single atomic statement, with retries off. A test sends ten calls at once against a budget for four, and four get through.
+- Names typed for each workload are free text and can contain a customer's name, so removing only the email and company wouldn't make a report anonymous. The public page shows "Workload 1" instead.
+
+**Stuck on:**
+- The email and the AI intake haven't run against the real services yet, because there are no Resend or Anthropic keys. Their failure paths are tested; success isn't.
+- Not deployed yet, so there are no Lighthouse scores.
+- Yesterday's entry and `MODEL_TIERS.md` said gpt-oss-120b was about 100 points below every other model on Arena. The gap to the next one is 70. Corrected in both.
+
+**Assumptions made today:**
+- A shared report is recalculated from its saved inputs on each view, so it follows price updates instead of freezing the numbers from the day it was made.
+- Shared reports are hidden from search engines (`noindex`), since they show someone's usage. Link previews still work.
+- Price-drop signups are stored, but sending those alerts is manual for now.
+- The intake now defaults to Claude Haiku 5.5 instead of Opus 5.5: reading a short description is simple extraction, and the daily budget now covers about 1,900 calls instead of about 45. Its quality still needs checking with a real key.
+
+**Tomorrow:** Deploy with a hosted database and keys, test the intake and the email for real, run Lighthouse and an accessibility pass, and start on the remaining documents.
