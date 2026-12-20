@@ -36,7 +36,7 @@ export const IntakeLineSchema = z.object({
   quality: z.enum(QUALITY_REQUIREMENTS),
   cacheablePrefixPercent: z.number(),
   batchablePercent: z.number(),
-  statedMonthlySpendUsd: z.number().describe("Monthly US dollars the text gives, or 0"),
+  statedMonthlySpendUsd: z.number().describe("Monthly US dollars the text gives for this use alone, or 0"),
   inferred: z
     .array(z.enum(INTAKE_FIELDS))
     .describe("Every field whose value the text did not state directly"),
@@ -45,6 +45,9 @@ export const IntakeLineSchema = z.object({
 export const IntakeOutputSchema = z.object({
   status: z.enum(["ok", "not_a_workload"]),
   lines: z.array(IntakeLineSchema),
+  sharedMonthlySpendUsd: z
+    .number()
+    .describe("Monthly US dollars the text gives for several uses together, or 0"),
   note: z.string().describe("One short sentence for the user, or an empty string"),
 });
 

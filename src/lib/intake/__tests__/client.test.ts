@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { callIntakeModel, IntakeCallError } from "../client";
 
-const answer = { status: "not_a_workload", lines: [], note: "" };
+const answer = { status: "not_a_workload", lines: [], sharedMonthlySpendUsd: 0, note: "" };
 
 function reply(content: string | null, extra: object = {}, init: ResponseInit = {}) {
   const body = {

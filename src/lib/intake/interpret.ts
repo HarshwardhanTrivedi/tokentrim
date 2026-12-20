@@ -2,7 +2,7 @@ import { monthlyCost } from "../engine/cost";
 import { getModel } from "../pricing/catalog";
 import { type DraftField, type DraftLine, draftToLine } from "../workload/draft";
 import { LIMITS } from "../workload/schema";
-import { type IntakeLine, type IntakeOutput, IntakeOutputSchema } from "./schema";
+import { type IntakeField, type IntakeLine, type IntakeOutput, IntakeOutputSchema } from "./schema";
 
 /**
  * Turns the intake model's answer into form drafts the user reviews before anything is
@@ -29,23 +29,47 @@ export type IntakeResult =
 const toCount = (n: number) => Math.round(n).toLocaleString("en-US");
 const toPercent = (n: number) => String(Math.round(n * 10) / 10);
 
-/**
- * People often know their bill but not their request count. The model only reports the bill;
- * the request count that produces it is worked out here, from the same prices the report uses.
- * Returns null when there is nothing to work out or the text gave a count itself.
- */
-function requestsFromSpend(line: IntakeLine): number | null {
-  if (line.statedMonthlySpendUsd <= 0 || !line.inferred.includes("requestsPerMonth")) return null;
-  const perMillion = monthlyCost(getModel(line.modelId), {
-    requestsPerMonth: 1_000_000,
-    avgInputTokens: line.avgInputTokens,
-    avgOutputTokens: line.avgOutputTokens,
-  });
-  if (perMillion <= 0) return null;
-  return Math.max(1, (line.statedMonthlySpendUsd / perMillion) * 1_000_000);
+const guessed = (line: IntakeLine, ...fields: IntakeField[]) =>
+  fields.every((field) => line.inferred.includes(field));
+
+const listCost = (line: IntakeLine) => monthlyCost(getModel(line.modelId), line);
+
+/** Scales the guessed part of a line so it costs `usd` a month. Stated values are never touched. */
+function fitToSpend(line: IntakeLine, usd: number): IntakeLine {
+  const factor = usd / listCost(line);
+  if (!Number.isFinite(factor) || factor <= 0) return line;
+  if (guessed(line, "requestsPerMonth")) {
+    return { ...line, requestsPerMonth: line.requestsPerMonth * factor };
+  }
+  if (guessed(line, "avgInputTokens", "avgOutputTokens")) {
+    return {
+      ...line,
+      avgInputTokens: line.avgInputTokens * factor,
+      avgOutputTokens: line.avgOutputTokens * factor,
+    };
+  }
+  return line;
 }
 
-const SPEND_NOTE = "Request counts are set to match the bill you gave.";
+/**
+ * People often know their bill but not their request count. The model only reports the bill;
+ * the guesses are fitted to it here, with the same prices the report uses.
+ */
+function applySpend(lines: IntakeLine[], sharedUsd: number): IntakeLine[] {
+  const own = lines.map((line) =>
+    line.statedMonthlySpendUsd > 0 ? fitToSpend(line, line.statedMonthlySpendUsd) : line,
+  );
+  // A shared bill first pays for the uses we know, then the rest is split by guessed cost.
+  const isOpen = (line: IntakeLine) =>
+    line.statedMonthlySpendUsd <= 0 && guessed(line, "requestsPerMonth");
+  const total = (some: IntakeLine[]) => some.reduce((sum, line) => sum + listCost(line), 0);
+  const left = sharedUsd - total(own.filter((line) => !isOpen(line)));
+  const open = total(own.filter(isOpen));
+  if (sharedUsd <= 0 || left <= 0 || open <= 0) return own;
+  return own.map((line) => (isOpen(line) ? fitToSpend(line, (listCost(line) / open) * left) : line));
+}
+
+const SPEND_NOTE = "Some guesses are set to match the bill you gave.";
 
 export function interpretIntake(raw: unknown, makeId: (index: number) => string): IntakeResult {
   const parsed = IntakeOutputSchema.safeParse(raw);
@@ -66,22 +90,21 @@ export function interpretIntake(raw: unknown, makeId: (index: number) => string)
       line.statedMonthlySpendUsd,
     ].every((n) => Number.isFinite(n)),
   );
-  if (!numbersOk) return { ok: false, reason: "invalid_output" };
+  if (!numbersOk || !Number.isFinite(output.sharedMonthlySpendUsd)) return { ok: false, reason: "invalid_output" };
 
-  const kept = output.lines.slice(0, LIMITS.maxLines);
+  const read = output.lines.slice(0, LIMITS.maxLines);
+  const kept = applySpend(read, output.sharedMonthlySpendUsd);
+  const usedSpend = kept.some((line, i) => line !== read[i]);
   const drafts: DraftLine[] = [];
   const inferred: Record<string, DraftField[]> = {};
   const invalid: Record<string, DraftField[]> = {};
-  let usedSpend = false;
 
   kept.forEach((line, i) => {
-    const fromSpend = requestsFromSpend(line);
-    if (fromSpend !== null) usedSpend = true;
     const draft: DraftLine = {
       id: makeId(i),
       label: line.label.trim().slice(0, LIMITS.maxLabelLength),
       modelId: line.modelId,
-      requestsPerMonth: toCount(fromSpend ?? line.requestsPerMonth),
+      requestsPerMonth: toCount(line.requestsPerMonth),
       avgInputTokens: toCount(line.avgInputTokens),
       avgOutputTokens: toCount(line.avgOutputTokens),
       taskType: line.taskType,
