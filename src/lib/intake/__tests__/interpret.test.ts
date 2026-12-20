@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { interpretIntake } from "../interpret";
 import { buildIntakeUserMessage, INTAKE_SYSTEM_PROMPT } from "../prompt";
-import { MODELS } from "../../pricing/catalog";
+import { getModel, MODELS } from "../../pricing/catalog";
+import { monthlyCost } from "../../engine/cost";
 
 const ids = (i: number) => `line-${i}`;
 
@@ -15,6 +16,7 @@ const goodLine = {
   quality: "good-enough",
   cacheablePrefixPercent: 70,
   batchablePercent: 0,
+  statedMonthlySpendUsd: 0,
   inferred: ["cacheablePrefixPercent", "quality"],
 };
 
@@ -64,6 +66,31 @@ describe("interpretIntake (LLM output validation)", () => {
     expect(result.invalid["line-0"]).toEqual(
       expect.arrayContaining(["cacheablePrefixPercent", "avgOutputTokens"]),
     );
+  });
+
+  it("works out guessed request counts from a stated bill, but never overrides a stated count", () => {
+    const line = {
+      ...goodLine,
+      modelId: "claude-opus-5-5",
+      requestsPerMonth: 2000,
+      statedMonthlySpendUsd: 8000,
+    };
+    const read = (inferred: string[]) => {
+      const result = interpretIntake({ status: "ok", lines: [{ ...line, inferred }], note: "" }, ids);
+      if (!result.ok) throw new Error(result.reason);
+      return result;
+    };
+
+    const guessed = read(["requestsPerMonth"]);
+    const requestsPerMonth = Number(guessed.drafts[0].requestsPerMonth.replaceAll(",", ""));
+    const slice = { requestsPerMonth, avgInputTokens: 3000, avgOutputTokens: 350 };
+    expect(monthlyCost(getModel("claude-opus-5-5"), slice)).toBeCloseTo(8000, 0);
+    expect(guessed.inferred["line-0"]).toContain("requestsPerMonth");
+    expect(guessed.note).toContain("bill you gave");
+
+    const stated = read([]);
+    expect(stated.drafts[0].requestsPerMonth).toBe("2,000");
+    expect(stated.note).toBe("");
   });
 
   it("reports text that isn't a workload, and caps lines and label length", () => {

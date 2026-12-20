@@ -36,6 +36,7 @@ export const IntakeLineSchema = z.object({
   quality: z.enum(QUALITY_REQUIREMENTS),
   cacheablePrefixPercent: z.number(),
   batchablePercent: z.number(),
+  statedMonthlySpendUsd: z.number().describe("Monthly US dollars the text gives, or 0"),
   inferred: z
     .array(z.enum(INTAKE_FIELDS))
     .describe("Every field whose value the text did not state directly"),
@@ -47,6 +48,7 @@ export const IntakeOutputSchema = z.object({
   note: z.string().describe("One short sentence for the user, or an empty string"),
 });
 
+export type IntakeLine = z.infer<typeof IntakeLineSchema>;
 export type IntakeOutput = z.infer<typeof IntakeOutputSchema>;
 
 /** Most characters we accept from the user. Keeps cost per call bounded and junk out. */
