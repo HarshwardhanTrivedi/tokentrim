@@ -114,7 +114,7 @@ One entry per day, written at the end of each day. Assumptions I made instead of
 **Stuck on:**
 - My first drafts of `GTM.md` and `UNIT_ECONOMICS.md` disagreed: one expected about 45 reports from a community launch, the other 500. I redid the economics with the lower figure, which makes communities the weakest channel.
 - The live site has no database or API keys yet, so the AI intake, share links and email show their "switched off" messages and still haven't run against the real services.
-- My first push after deploying didn't reach the live site: the Vercel project wasn't connected to the GitHub repo.
+- My first push after deploying didn't reach the live site. Importing by link had made Vercel create a private copy of the repo and deploy from that. I connected Vercel to the real repo and renamed it from `Credex` to `tokentrim`.
 
 **Assumptions made today:**
 - Meterline buys capacity at 30% off list and sells it at 20% off, customers stay 24 months, and my time costs $60 an hour (`UNIT_ECONOMICS.md`).
