@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type ComponentType, useRef, useState } from "react";
 import { buildReport, type Report } from "@/lib/engine/optimize";
 import type { WorkloadLine } from "@/lib/types";
 import { blankDraft, type DraftField, draftToLine, type FieldErrors } from "@/lib/workload/draft";
@@ -8,14 +8,17 @@ import { LIMITS } from "@/lib/workload/schema";
 import { useWorkloadDrafts } from "@/lib/workload/store";
 import { type IntakeApplied, IntakePanel } from "./IntakePanel";
 import { LineEditor } from "./LineEditor";
-import { ReportView } from "./ReportView";
-import { SaveReport } from "./SaveReport";
+import type { OwnerReportProps } from "./OwnerReport";
+
+/** Kept out of the first page load, and fetched as soon as the visitor touches the form. */
+const loadReportView = () => import("./OwnerReport").then((m) => m.OwnerReport);
 
 interface Calculated {
   report: Report;
   lines: WorkloadLine[];
   /** Serialised inputs at calculation time, to tell when the report is out of date. */
   inputsKey: string;
+  View: ComponentType<OwnerReportProps>;
 }
 
 export function Calculator() {
@@ -23,6 +26,7 @@ export function Calculator() {
   // Errors only appear after the first Calculate, so the user isn't scolded while typing.
   const [showErrors, setShowErrors] = useState(false);
   const [calculated, setCalculated] = useState<Calculated | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   // Fields the plain-English intake guessed, per line. In memory only: a reload clears the marks.
   const [inferred, setInferred] = useState<Record<string, DraftField[]>>({});
   const reportRef = useRef<HTMLDivElement>(null);
@@ -62,7 +66,7 @@ export function Calculator() {
 
   const removeLine = (id: string) => updateDrafts((current) => current.filter((d) => d.id !== id));
 
-  const calculate = (e: React.FormEvent) => {
+  const calculate = async (e: React.FormEvent) => {
     e.preventDefault();
     setShowErrors(true);
     const lines = results.flatMap((r) => (r.ok ? [r.line] : []));
@@ -74,7 +78,10 @@ export function Calculator() {
       );
       return;
     }
-    setCalculated({ report: buildReport(lines), lines, inputsKey });
+    const View = await loadReportView().catch(() => null);
+    setLoadFailed(!View);
+    if (!View) return;
+    setCalculated({ report: buildReport(lines), lines, inputsKey, View });
     // Wait for the report to render, then move focus to it.
     requestAnimationFrame(() => {
       reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -86,7 +93,13 @@ export function Calculator() {
     <div className="flex flex-col gap-10">
       <IntakePanel onApply={applyIntake} />
 
-      <form onSubmit={calculate} noValidate className="flex flex-col gap-4" aria-label="Your LLM workload">
+      <form
+        onSubmit={calculate}
+        onFocus={() => void loadReportView().catch(() => {})}
+        noValidate
+        className="flex flex-col gap-4"
+        aria-label="Your LLM workload"
+      >
         {drafts.map((draft, i) => (
           <LineEditor
             key={draft.id}
@@ -119,7 +132,9 @@ export function Calculator() {
         <p role="status" className="text-sm text-red-700 sm:text-right">
           {showErrors && errorCount > 0
             ? `${errorCount} ${errorCount === 1 ? "field needs" : "fields need"} fixing before we can calculate.`
-            : ""}
+            : loadFailed
+              ? "The report didn't load. Check your connection and press Calculate again."
+              : ""}
         </p>
         <p className="text-xs text-stone-500 sm:text-right">
           Saved in this browser as you type. The form itself sends nothing anywhere.
@@ -128,13 +143,12 @@ export function Calculator() {
 
       <div ref={reportRef} className="scroll-mt-6">
         {calculated && (
-          <ReportView
+          <calculated.View
             report={calculated.report}
             lines={calculated.lines}
+            inputsKey={calculated.inputsKey}
             stale={calculated.inputsKey !== inputsKey}
-          >
-            <SaveReport key={calculated.inputsKey} report={calculated.report} lines={calculated.lines} />
-          </ReportView>
+          />
         )}
       </div>
     </div>
