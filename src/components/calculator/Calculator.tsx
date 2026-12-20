@@ -1,6 +1,6 @@
 "use client";
 
-import { type ComponentType, useRef, useState } from "react";
+import { type ComponentType, useEffect, useRef, useState } from "react";
 import { buildReport, type Report } from "@/lib/engine/optimize";
 import type { WorkloadLine } from "@/lib/types";
 import { blankDraft, type DraftField, draftToLine, type FieldErrors } from "@/lib/workload/draft";
@@ -30,6 +30,13 @@ export function Calculator() {
   // Fields the plain-English intake guessed, per line. In memory only: a reload clears the marks.
   const [inferred, setInferred] = useState<Record<string, DraftField[]>>({});
   const reportRef = useRef<HTMLDivElement>(null);
+
+  // Once a new report is on the page, bring it into view and move focus to its heading.
+  useEffect(() => {
+    if (!calculated) return;
+    reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    reportRef.current?.querySelector<HTMLElement>("#report-heading")?.focus({ preventScroll: true });
+  }, [calculated]);
 
   const results = drafts.map(draftToLine);
   const errorsById: Record<string, FieldErrors> = {};
@@ -82,11 +89,6 @@ export function Calculator() {
     setLoadFailed(!View);
     if (!View) return;
     setCalculated({ report: buildReport(lines), lines, inputsKey, View });
-    // Wait for the report to render, then move focus to it.
-    requestAnimationFrame(() => {
-      reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      reportRef.current?.querySelector<HTMLElement>("#report-heading")?.focus({ preventScroll: true });
-    });
   };
 
   return (
