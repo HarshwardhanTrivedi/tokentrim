@@ -104,6 +104,7 @@ One entry per day, written at the end of each day. Assumptions I made instead of
 - Engine fix: when two models cost the same, the report now stays with the provider the team already uses. Tests up to 49.
 - First deployment, on Vercel: https://tokentrim-seven-lovat.vercel.app
 - Lighthouse on the live site (mobile): Accessibility 100 and Best Practices 100, but Performance moved between 75 and 91 over seven runs. The report code now loads only when someone calculates, and an unused font is gone. The new build scored 91 to 97 on my machine; it still has to be re-measured live.
+- Moved the AI intake from Claude to gpt-oss-120b on Groq so the whole project runs on free plans. Groq's free plan needs no card, so there is nothing a visitor could run up. Tests up to 52.
 - Used Claude Code for the code, the checks and drafting the documents.
 
 **Learned:**

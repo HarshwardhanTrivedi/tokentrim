@@ -21,12 +21,12 @@ flowchart LR
     EngineS[Cost engine]
   end
 
-  Claude[Claude API]
+  Groq[Groq API]
   Resend[Resend]
   DB[("Postgres<br/>reports, leads,<br/>rate_limits, llm_spend")]
 
   Intake -- text --> ApiIntake
-  ApiIntake <-- structured JSON --> Claude
+  ApiIntake <-- structured JSON --> Groq
   ApiIntake -- draft lines to review --> Form
   Form --> EngineB --> Report
   Report -- inputs only --> ApiReports
@@ -45,7 +45,7 @@ flowchart LR
 
 1. The visitor describes their usage. The browser sends the text (at most 2,000 characters) to `/api/intake`.
 2. The route checks the per-IP limit, then reserves the call's worst-case cost against the daily budget. If either check fails, no call is made.
-3. Claude returns JSON constrained by a schema. Model IDs are an enum built from our price catalogue, so it can't name a model we have no price for.
+3. The model (gpt-oss-120b on Groq) returns JSON constrained by a schema. Model IDs are an enum built from our price catalogue, so it can't name a model we have no price for.
 4. The answer is validated again in our own code (`interpretIntake`). A bad shape rejects the whole answer. An out-of-range number is kept and flagged, so the visitor sees the misread instead of a silently corrected value.
 5. The visitor reviews the lines, with guessed fields marked, and chooses to use them. They land in the same form a person would fill in by hand.
 6. Pressing Calculate runs the engine in the browser. No network call is involved, so the result is instant and works with the AI and the database switched off.
@@ -70,14 +70,16 @@ The last test of that claim is arithmetic: the five savings must add up exactly 
 - **Next.js (React, TypeScript).** The product needs a fast static landing page, a few server routes that hide keys, and server-rendered pages with per-report share images. Next.js covers all three in one deployment. The landing page is fully static; only the reports and API routes run on demand.
 - **TypeScript with Zod at every boundary.** The same schema checks the form, the AI's answer, saved reports and old localStorage data. One definition means they can't disagree.
 - **Postgres with plain SQL.** Four small tables and eight queries don't justify an ORM. Plain Postgres also keeps the host replaceable, and it lets tests run the production schema on an in-process Postgres (PGlite) with no mocks.
-- **Resend over plain HTTPS.** It is a single POST, so there's no SDK.
+- **Groq for the AI step.** Its free plan needs no card, so a visitor can't run up a bill at all, and gpt-oss-120b enforces our JSON schema while it writes. The price is a limit of 100 calls a day and 8,000 tokens a minute. Past that the visitor is sent to the form.
+- **Groq and Resend over plain HTTPS.** Each is a single POST, so there's no SDK.
 
 ## Keeping LLM cost and latency bounded
 
 - One call site, used only to read text. The engine, recommendations and reasons are ordinary code.
-- The smallest Claude model by default (Haiku 5.5), low effort, at most 4,000 output tokens, a 25-second timeout and no automatic retries.
-- **Reserve, then settle.** Before a call, its worst-case cost (about $0.002) is added to today's row in `llm_spend` by one atomic SQL statement that refuses to pass the cap. Afterwards the row is corrected to the real cost. Calls arriving together can't each see the same free budget, even on different servers.
-- The cap defaults to $4 and the code never accepts more than $5. A spend limit on the API key itself is the second lock.
+- Low reasoning effort, at most 3,000 output tokens, a 25-second timeout and no automatic retries. The largest possible request is about 5,300 tokens, which fits Groq's free limit of 8,000 a minute.
+- On Groq's free plan with no card, nothing can be billed. The cap below is for the day someone switches to a paid plan.
+- **Reserve, then settle.** Before a call, its worst-case cost at paid prices (about $0.003) is added to today's row in `llm_spend` by one atomic SQL statement that refuses to pass the cap. Afterwards the row is corrected to the real cost. Calls arriving together can't each see the same free budget, even on different servers.
+- The cap defaults to $4 and the code never accepts more than $5.
 - If the database can't be reached, the call is refused rather than made uncounted.
 - When the cap is hit, the box says so and points to the form. Nothing else stops working.
 
@@ -94,7 +96,7 @@ The last test of that claim is arithmetic: the five savings must add up exactly 
 Today's design would carry the load: 10,000 a day is about one every 9 seconds on average, and calculating happens in the visitor's browser. The weak points show up in this order:
 
 1. **Email inside the request.** A slow mail provider would hold the visitor's request open. I'd save the lead, put the email on a queue, and let a worker send it with retries.
-2. **The AI budget.** 10,000 intakes at the worst-case $0.002 is about $21, over the $5 cap. Settled costs should be lower, but I'd cache answers for identical text, then raise the cap on purpose, with an alert at 80%.
+2. **The AI allowance.** This breaks first in practice: the free plan stops at 100 calls a day. At paid prices, 10,000 worst-case intakes cost about $29 a day, over the $5 cap. I'd cache answers for identical text, move to a paid plan, and raise the cap on purpose, with an alert at 80%.
 3. **Rate limits in Postgres.** Every request writes a counter row. I'd move the counters to Redis and keep Postgres for data worth keeping.
 4. **Report pages after a viral post.** Each view reads the database and recalculates. Reports only change when prices do, so I'd cache the page and image by report ID and clear them on a price update.
 5. **Connections.** Many server instances each opening connections is how small Postgres plans fail, so the pooled connection string becomes mandatory.

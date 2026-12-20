@@ -18,7 +18,7 @@ A one-year contract is $48,000 in billings and **$6,000 in gross profit**. If cu
 
 ## Cost per customer by channel
 
-My time is priced at $60 an hour, and each sales call takes 1.5 hours with preparation ($90). "Qualified" means a saving over $1,000 a month. Costs per report from AI (about $0.002) and hosting are too small to matter.
+My time is priced at $60 an hour, and each sales call takes 1.5 hours with preparation ($90). "Qualified" means a saving over $1,000 a month. Costs per report from AI (under $0.003) and hosting are too small to matter.
 
 | Channel | Time | Reports | Qualified | Calls | Customers | Cost per customer |
 |---|---|---|---|---|---|---|

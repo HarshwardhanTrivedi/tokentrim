@@ -46,15 +46,15 @@ The calculator works with no environment variables at all. Each feature below sw
 
 | Variable | Required | Default | What it does |
 |---|---|---|---|
-| `ANTHROPIC_API_KEY` | For the plain-English intake | – | Server-side key for the intake call. Never sent to the browser. |
-| `INTAKE_MODEL` | No | `claude-haiku-5-5` | Model used to turn a description into workload lines. |
+| `GROQ_API_KEY` | For the plain-English intake | – | Free key from console.groq.com, no card needed. Used only on the server, never sent to the browser. |
+| `INTAKE_MODEL` | No | `openai/gpt-oss-120b` | Model used to turn a description into workload lines. |
 | `INTAKE_DAILY_BUDGET_USD` | No | `4` | Daily spend cap for the intake endpoint. Each call reserves its worst-case cost before running. |
 | `DATABASE_URL` | For saving, sharing and leads | – | Any Postgres (Neon, Supabase, your own). Also makes rate limits and the AI budget shared across servers. |
 | `RESEND_API_KEY` | For report emails | – | Without it, leads are still saved and the visitor is told the email didn't send. |
 | `EMAIL_FROM` | For emailing anyone but yourself | `TokenTrim <onboarding@resend.dev>` | Sender address on a domain verified in Resend. The default only delivers to your own Resend account address. |
 | `SITE_URL` | No | Vercel's production URL | Base address for report links and share previews. |
 
-Put them in `.env.local` for local development (it is git-ignored). Also set a spend limit on the API key's workspace in the Anthropic Console as a second lock.
+Put them in `.env.local` for local development (it is git-ignored). Every service used here has a free plan that is enough to run the app.
 
 ### Database
 
@@ -74,7 +74,7 @@ DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/postgres
 
 | Endpoint | Per IP | Input limit | Other |
 |---|---|---|---|
-| `POST /api/intake` | 4 a minute, 25 a day | 2,000 characters | Daily spend cap, never above $5 |
+| `POST /api/intake` | 4 a minute, 25 a day | 2,000 characters | Daily spend cap, never above $5. Groq's free plan also stops at 100 calls a day |
 | `POST /api/reports` | 5 a minute, 50 a day | 8 KB, 10 lines | |
 | `POST /api/leads` | 3 a minute, 20 a day | 2 KB | 3 emails a day per address, honeypot field |
 
