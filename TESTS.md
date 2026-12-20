@@ -1,6 +1,6 @@
 # Tests
 
-48 automated tests in 9 files. They need no keys, no network and no running database: the storage tests start a real Postgres inside the test process.
+49 automated tests in 9 files. They need no keys, no network and no running database: the storage tests start a real Postgres inside the test process.
 
 ```bash
 npm ci
@@ -11,7 +11,7 @@ npx vitest run src/lib/engine/__tests__/optimize.test.ts   # one file
 
 GitHub Actions runs lint, type-check and all tests on every push to `main`.
 
-## Cost engine (13 tests)
+## Cost engine (14 tests)
 
 ### `src/lib/engine/__tests__/optimize.test.ts`
 
@@ -21,6 +21,7 @@ GitHub Actions runs lint, type-check and all tests on every push to `main`.
 | measures caching on the recommended model, not on the model being replaced | Caching savings use the new model's prices |
 | only recommends tier-1 models when the user needs frontier quality | The quality requirement is respected |
 | routes only frontier lines, and never to a model below good-enough | Limits on the routing lever |
+| stays with the current provider when another one costs the same | Ties don't cause a pointless switch |
 | returns at most three options, cheapest first | The comparison table |
 | calls a small, already-cheap setup efficient instead of inventing savings | The under-$50 message |
 | flags large frontier-model workloads as high savings and totals the levers | The over-$1,000 verdict and report totals |

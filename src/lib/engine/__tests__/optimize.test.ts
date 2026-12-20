@@ -64,6 +64,15 @@ describe("optimiseLine", () => {
     expect(qualityTier(r.routing!.targetModelId, "chat")).toBeLessThanOrEqual(2);
   });
 
+  it("stays with the current provider when another one costs the same", () => {
+    // GPT-6 Luna and Claude Haiku 5.5 have identical prices and the same classification tier.
+    const tagging = { taskType: "classification", cacheablePrefixShare: 0.5, batchableShare: 1 } as const;
+    expect(optimiseLine(line({ ...tagging, modelId: "claude-sonnet-5-5" })).recommendedModelId).toBe(
+      "claude-haiku-5-5",
+    );
+    expect(optimiseLine(line({ ...tagging, modelId: "gpt-6.2-sol" })).recommendedModelId).toBe("gpt-6-luna");
+  });
+
   it("returns at most three options, cheapest first", () => {
     const r = optimiseLine(line());
     expect(r.topOptions.length).toBeLessThanOrEqual(3);

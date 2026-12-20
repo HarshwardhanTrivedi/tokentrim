@@ -78,7 +78,10 @@ function leverOptions(line: WorkloadLine, caching: boolean, batch: boolean): Cos
   };
 }
 
-/** Models that meet the line's quality requirement, cheapest fully-optimised first. */
+/**
+ * Models that meet the line's quality requirement, cheapest fully-optimised first. At the same
+ * price, today's provider wins: switching has a cost (contract, SDK, testing) we don't price.
+ */
 export function rankCandidates(line: WorkloadLine): ModelOption[] {
   const options: ModelOption[] = [];
   for (const model of MODELS) {
@@ -92,7 +95,11 @@ export function rankCandidates(line: WorkloadLine): ModelOption[] {
       monthlyCost: monthlyCost(model, slice(line), leverOptions(line, true, true)),
     });
   }
-  return options.sort((a, b) => a.monthlyCost - b.monthlyCost || a.tier - b.tier);
+  const home = getModel(line.modelId).provider;
+  const isAway = (o: ModelOption) => Number(getModel(o.modelId).provider !== home);
+  // Rounded so float noise can't break a genuine tie.
+  const price = (o: ModelOption) => Math.round(o.monthlyCost * 1e6);
+  return options.sort((a, b) => price(a) - price(b) || isAway(a) - isAway(b) || a.tier - b.tier);
 }
 
 /** Cheapest model that is at least "good enough" for the task: where routed traffic goes. */

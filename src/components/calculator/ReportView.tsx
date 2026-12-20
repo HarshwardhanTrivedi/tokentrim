@@ -84,11 +84,16 @@ function tradeOff(option: ModelOption, index: number, options: ModelOption[], r:
   const cheapest = options[0];
   const extra = formatUsd(option.monthlyCost - cheapest.monthlyCost);
   if (option.modelId === r.currentModelId) return "Your current model with caching and batch turned on.";
-  if (index === 0) return "Cheapest model that meets your quality bar.";
+  const sameProvider = getModel(option.modelId).provider === getModel(r.currentModelId).provider;
+  if (index === 0) {
+    return sameProvider
+      ? "Cheapest model that meets your quality bar, from the provider you already use."
+      : "Cheapest model that meets your quality bar.";
+  }
   const cost = option.monthlyCost - cheapest.monthlyCost < 0.005 ? "at the same price" : `for ${extra}/mo more`;
   if (option.tier < cheapest.tier) return `Rated a tier higher than the cheapest, ${cost}.`;
   if (option.tier > cheapest.tier) return `Rated a tier lower for this task, ${cost}; only worth it to avoid a provider.`;
-  if (getModel(option.modelId).provider === getModel(r.currentModelId).provider) {
+  if (sameProvider) {
     return `Same provider as today (no new account or SDK), ${cost}.`;
   }
   return `Same tier from another provider, ${cost}; a good fallback.`;
