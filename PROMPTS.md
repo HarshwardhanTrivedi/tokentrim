@@ -86,7 +86,7 @@ The visitor's text, trimmed and capped at 2,000 characters, wrapped like this:
 | Text under 10 or over 2,000 characters | Inline message | 400 |
 | Model refuses, runs out of tokens, or returns an invalid shape | "I couldn't read that one." | 422 |
 | Text isn't about LLM usage | "That doesn't read like LLM API usage." | 422 |
-| API timeout (25 s, one retry) or API error | "I couldn't read that one." | 502/504 |
+| API timeout (25 s, no retries) or API error | "I couldn't read that one." | 502/504 |
 
 ### Cost control
 
