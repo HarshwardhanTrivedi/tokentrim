@@ -95,3 +95,28 @@ One entry per day, written at the end of each day. Assumptions I made instead of
 - The intake now defaults to Claude Haiku 5.5 instead of Opus 5.5: reading a short description is simple extraction, and the daily budget now covers about 1,900 calls instead of about 45. Its quality still needs checking with a real key.
 
 **Tomorrow:** Deploy with a hosted database and keys, test the intake and the email for real, run Lighthouse and an accessibility pass, and start on the remaining documents.
+
+## Day 5 — 2026-12-20
+**Hours worked:** 3
+**Shipped today:**
+- Documents: `ARCHITECTURE.md`, `TESTS.md`, `GTM.md`, `UNIT_ECONOMICS.md`, `METRICS.md` and `LANDING_COPY.md`.
+- FAQ on the landing page, a shorter subheadline, and four screenshots in the README.
+- Engine fix: when two models cost the same, the report now stays with the provider the team already uses. Tests up to 49.
+- First deployment, on Vercel: https://tokentrim-seven-lovat.vercel.app
+- Lighthouse on the live site (mobile): Accessibility 100 and Best Practices 100, but Performance moved between 75 and 91 over seven runs. The report code now loads only when someone calculates, and an unused font is gone. The new build scored 91 to 97 on my machine; it still has to be re-measured live.
+- Used Claude Code for the code, the checks and drafting the documents.
+
+**Learned:**
+- Trying a realistic three-workload example found a bug the tests had missed. A team tagging tickets with Claude Sonnet was told to switch to GPT-6 Luna, although Claude Haiku 5.5 has identical prices. The saving was right but the advice was bad, because changing provider has a cost the engine doesn't price.
+- Lighthouse scores depend heavily on the computer running it. The same build scored 81 and 91 a minute apart, so I compare runs at a similar machine speed and don't trust a single number.
+- Working out the unit economics showed a tension in the product: the more we cut a customer's bill, the less Meterline earns from them. The best leads are teams whose volume is still growing.
+
+**Stuck on:**
+- My first drafts of `GTM.md` and `UNIT_ECONOMICS.md` disagreed: one expected about 45 reports from a community launch, the other 500. I redid the economics with the lower figure, which makes communities the weakest channel.
+- The live site has no database or API keys yet, so the AI intake, share links and email show their "switched off" messages and still haven't run against the real services.
+- My first push after deploying didn't reach the live site: the Vercel project wasn't connected to the GitHub repo.
+
+**Assumptions made today:**
+- Meterline buys capacity at 30% off list and sells it at 20% off, customers stay 24 months, and my time costs $60 an hour (`UNIT_ECONOMICS.md`).
+
+**Tomorrow:** Add a hosted database and keys, run the intake on real descriptions and fix the prompt, repeat Lighthouse on the live URL, write `RETRO.md` and `CUSTOMER_CONVERSATIONS.md`, and record the demo video.
