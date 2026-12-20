@@ -76,7 +76,7 @@ The last test of that claim is arithmetic: the five savings must add up exactly 
 ## Keeping LLM cost and latency bounded
 
 - One call site, used only to read text. The engine, recommendations and reasons are ordinary code.
-- Low reasoning effort, at most 3,000 output tokens, a 25-second timeout and no automatic retries. The largest possible request is about 5,300 tokens, which fits Groq's free limit of 8,000 a minute.
+- Low reasoning effort, at most 3,000 output tokens, a 25-second timeout and no automatic retries. The largest possible request is about 5,900 tokens, which fits Groq's free limit of 8,000 a minute.
 - On Groq's free plan with no card, nothing can be billed. The cap below is for the day someone switches to a paid plan.
 - **Reserve, then settle.** Before a call, its worst-case cost at paid prices (about $0.003) is added to today's row in `llm_spend` by one atomic SQL statement that refuses to pass the cap. Afterwards the row is corrected to the real cost. Calls arriving together can't each see the same free budget, even on different servers.
 - The cap defaults to $4 and the code never accepts more than $5.

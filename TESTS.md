@@ -1,6 +1,6 @@
 # Tests
 
-52 automated tests in 10 files. They need no keys, no network and no running database: the storage tests start a real Postgres inside the test process.
+56 automated tests in 10 files. They need no keys, no network and no running database: the storage tests start a real Postgres inside the test process.
 
 ```bash
 npm ci
@@ -37,7 +37,7 @@ GitHub Actions runs lint, type-check and all tests on every push to `main`.
 | bills cached tokens as a blend of cache writes and reads | Cache-write cost isn't ignored |
 | halves the batched share and ignores batch for providers without a batch API | The batch lever |
 
-## Validating LLM output (9 tests)
+## Validating LLM output (13 tests)
 
 ### `src/lib/intake/__tests__/interpret.test.ts`
 
@@ -46,6 +46,10 @@ GitHub Actions runs lint, type-check and all tests on every push to `main`.
 | turns a valid answer into drafts that pass the form schema, keeping the guessed fields | The normal path |
 | rejects answers that break the shape: unknown model, missing field, wrong type, NaN | Bad output never reaches the form |
 | keeps out-of-range values but flags them for the user instead of clamping silently | Misreads stay visible |
+| fits a guessed request count to it | "We spend $8k a month" gives a report that starts at $8k |
+| fits guessed token counts to it when the request count was stated | A bill and a count together |
+| shares one bill across uses in proportion to their guessed cost | One bill for several uses |
+| never overrides values the text stated | Stated numbers win over the bill |
 | reports text that isn't a workload, and caps lines and label length | Off-topic text and oversized answers |
 | offers every priced model and fences the visitor's text as data | Prompt contents |
 
