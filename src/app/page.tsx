@@ -1,3 +1,4 @@
+import { Faq } from "@/components/Faq";
 import { Calculator } from "@/components/calculator/Calculator";
 
 export default function Home() {
@@ -9,13 +10,14 @@ export default function Home() {
           Find out what your LLM bill should be.
         </h1>
         <p className="max-w-2xl text-lg text-stone-700">
-          Describe how you use OpenAI, Claude, Gemini and others. Get the cheaper models that still
-          meet your quality bar, the caching and batch discounts you&apos;re missing, and the exact
-          monthly saving. Free, no sign-up.
+          See the cheaper models that still meet your quality bar, the caching and batch discounts
+          you&apos;re missing, and what you&apos;d save. Free, no sign-up.
         </p>
       </header>
 
       <Calculator />
+
+      <Faq />
     </main>
   );
 }
