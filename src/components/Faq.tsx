@@ -6,7 +6,7 @@ const QUESTIONS = [
   },
   {
     q: "Is my data stored?",
-    a: "Not while you use the form: it stays in your browser. If you use the plain-English box, your text is sent to Anthropic's Claude to be read, and we don't save it. If you create a link or ask for an email, we store the workload you entered and any contact details you gave. The public link never shows your email, company or workload names.",
+    a: "Not while you use the form: it stays in your browser. If you use the plain-English box, your text is sent to Groq, an AI provider, to be read, and we don't save it. If you create a link or ask for an email, we store the workload you entered and any contact details you gave. The public link never shows your email, company or workload names.",
   },
   {
     q: "Will a cheaper model make my product worse?",

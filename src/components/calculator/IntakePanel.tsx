@@ -25,6 +25,9 @@ interface Review extends IntakeApplied {
 const ERROR_TEXT: Record<string, string> = {
   ai_unavailable: "The plain-English reader is switched off right now. The form below works the same.",
   ai_paused_today: "The plain-English reader has hit its daily limit. Please use the form below.",
+  ai_busy: "The plain-English reader is busy. Wait a minute and try again, or use the form below.",
+  ai_timeout: "The plain-English reader took too long. Try again, or use the form below.",
+  ai_error: "The plain-English reader isn't responding. Please use the form below.",
   rate_limited: "That's a lot of tries in a short time. Wait a minute, or use the form below.",
   not_a_workload:
     "That doesn't read like LLM API usage. Try naming the model, what it does and roughly how many calls you make.",

@@ -6,9 +6,9 @@ TokenTrim makes one kind of LLM call: the plain-English intake. Everything else 
 
 **Where:** `src/lib/intake/prompt.ts` (prompt), `src/lib/intake/client.ts` (the call), `src/app/api/intake/route.ts` (the endpoint).
 
-**Model:** set by the `INTAKE_MODEL` environment variable, `claude-haiku-5-5` when unset. Effort is set to `low` because this is extraction, not reasoning. `max_tokens` is 4,000.
+**Model:** set by the `INTAKE_MODEL` environment variable, `openai/gpt-oss-120b` on Groq when unset. Reasoning effort is `low` because this is extraction, not problem-solving. `max_completion_tokens` is 3,000. I chose it because it is free to run and is one of two models on Groq that enforce a JSON schema while writing.
 
-**Output format:** structured outputs (`output_config.format`) with a JSON schema generated from the Zod schema `IntakeOutputSchema` in `src/lib/intake/schema.ts`. The schema lists the model IDs as an enum, so the model can only name a model we have prices for.
+**Output format:** structured outputs (`response_format` with `strict: true`) with a JSON schema generated from the Zod schema `IntakeOutputSchema` in `src/lib/intake/schema.ts`. The schema lists the model IDs as an enum, so the model can only name a model we have prices for.
 
 ### System prompt
 
@@ -71,7 +71,7 @@ The visitor's text, trimmed and capped at 2,000 characters, wrapped like this:
 
 ### What happens to the answer
 
-1. **Shape check.** The SDK parses the answer against `IntakeOutputSchema`. We parse it again in `interpretIntake` (`src/lib/intake/interpret.ts`) and reject the whole answer if a field is missing, a model ID is unknown, or a number isn't a finite number. A rejected answer shows "I couldn't read that one" and the manual form stays as it was.
+1. **Shape check.** Groq enforces the schema while the model writes. We still check the answer ourselves against `IntakeOutputSchema` in `interpretIntake` (`src/lib/intake/interpret.ts`) and reject the whole answer if a field is missing, a model ID is unknown, or a number isn't a finite number. A rejected answer shows "I couldn't read that one" and the manual form stays as it was.
 2. **Range check.** Each line becomes a form draft and goes through the same `WorkloadLineSchema` the manual form uses. A value out of range (say 140% cacheable) is kept, not clamped, and shown as a form error so the user can see and fix it.
 3. **Review.** The user sees a summary ("I read 2 workloads, and guessed 5 values") and has to press "Use these lines" before the form changes. Every field the model listed in `inferred` gets a "Guessed" badge until the user edits it.
 4. **Calculate.** Only the user's Calculate button runs the engine.
@@ -86,11 +86,14 @@ The visitor's text, trimmed and capped at 2,000 characters, wrapped like this:
 | Text under 10 or over 2,000 characters | Inline message | 400 |
 | Model refuses, runs out of tokens, or returns an invalid shape | "I couldn't read that one." | 422 |
 | Text isn't about LLM usage | "That doesn't read like LLM API usage." | 422 |
-| API timeout (25 s, no retries) or API error | "I couldn't read that one." | 502/504 |
+| Groq's per-minute limit reached | "The plain-English reader is busy. Wait a minute and try again." | 503 |
+| Groq's daily limit reached | "The plain-English reader has hit its daily limit." | 503 |
+| API timeout (25 s, no retries) | "The plain-English reader took too long." | 504 |
+| API error | "The plain-English reader isn't responding." | 502 |
 
 ### Cost control
 
-Before each call the route reserves the worst case: input at 3 characters per token (an overestimate) plus the full 4,000 output tokens. With Haiku 5.5 prices ($0.10 in, $0.50 out per million) that is about $0.002, so the default budget covers roughly 1,900 calls a day. The client never retries, so one reservation always covers one call. The call settles to its real cost afterwards. The daily budget is `INTAKE_DAILY_BUDGET_USD` (default $4) and can never be set above $5 in code. With `DATABASE_URL` set, the counter is one Postgres row per day, updated in a single atomic statement, so every server instance shares the same budget; if the database can't be reached, the call is refused. Without a database each instance keeps its own counter, so also set a spend limit on the API key's workspace in the provider console as a second lock.
+Before each call the route reserves the worst case: input at 3 characters per token (an overestimate) plus the full 3,000 output tokens. At Groq's paid prices ($0.33 in, $0.71 out per million) that is about $0.003, so the default budget covers roughly 1,300 calls a day. On the free plan nothing is billed and Groq's own limit of 100 calls a day comes first. The client never retries, so one reservation always covers one call. The call settles to its real cost afterwards. The daily budget is `INTAKE_DAILY_BUDGET_USD` (default $4) and can never be set above $5 in code. With `DATABASE_URL` set, the counter is one Postgres row per day, updated in a single atomic statement, so every server instance shares the same budget; if the database can't be reached, the call is refused. Without a database each instance keeps its own counter.
 
 ### Prompt injection
 

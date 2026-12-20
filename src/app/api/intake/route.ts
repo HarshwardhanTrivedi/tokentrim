@@ -1,9 +1,9 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { getDb } from "@/lib/db";
 import { fail, readJson } from "@/lib/http";
 import {
   callIntakeModel,
   INTAKE_MAX_OUTPUT_TOKENS,
+  IntakeCallError,
   INTAKE_PROMPT_OVERHEAD_CHARS,
   intakeModel,
   intakeRates,
@@ -68,7 +68,7 @@ async function admit(who: string, reserved: number) {
 }
 
 export async function POST(request: Request) {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return fail(503, "ai_unavailable");
 
   const maxBytes = MAX_INTAKE_CHARS * 4 + 100;
@@ -98,10 +98,10 @@ export async function POST(request: Request) {
   } catch (error) {
     // Unknown outcome: keep the full reservation so the cap errs on the safe side.
     actual = reserved;
-    if (error instanceof Anthropic.APIConnectionTimeoutError) return fail(504, "ai_timeout");
-    if (error instanceof Anthropic.RateLimitError) return fail(503, "ai_busy");
-    if (error instanceof Anthropic.APIError) return fail(502, "ai_error");
-    throw error;
+    if (!(error instanceof IntakeCallError)) throw error;
+    if (error.reason === "busy") return fail(503, "ai_busy");
+    if (error.reason === "daily_limit") return fail(503, "ai_paused_today");
+    return error.reason === "timeout" ? fail(504, "ai_timeout") : fail(502, "ai_error");
   } finally {
     await admission.settle(actual);
   }

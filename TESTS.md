@@ -1,6 +1,6 @@
 # Tests
 
-49 automated tests in 9 files. They need no keys, no network and no running database: the storage tests start a real Postgres inside the test process.
+52 automated tests in 10 files. They need no keys, no network and no running database: the storage tests start a real Postgres inside the test process.
 
 ```bash
 npm ci
@@ -37,7 +37,7 @@ GitHub Actions runs lint, type-check and all tests on every push to `main`.
 | bills cached tokens as a blend of cache writes and reads | Cache-write cost isn't ignored |
 | halves the batched share and ignores batch for providers without a batch API | The batch lever |
 
-## Validating LLM output (6 tests)
+## Validating LLM output (9 tests)
 
 ### `src/lib/intake/__tests__/interpret.test.ts`
 
@@ -48,6 +48,14 @@ GitHub Actions runs lint, type-check and all tests on every push to `main`.
 | keeps out-of-range values but flags them for the user instead of clamping silently | Misreads stay visible |
 | reports text that isn't a workload, and caps lines and label length | Off-topic text and oversized answers |
 | offers every priced model and fences the visitor's text as data | Prompt contents |
+
+### `src/lib/intake/__tests__/client.test.ts`
+
+| Test | What it covers |
+|---|---|
+| asks for strict JSON with every field required, and returns the answer with its usage | The request follows Groq's strict-mode rules |
+| reports cut-off, refused and malformed answers instead of passing them on | Incomplete answers are never used |
+| tells a busy minute apart from a used-up day, a timeout and an outage | The visitor gets the right message |
 
 ### `src/lib/intake/__tests__/prompts-doc.test.ts`
 
@@ -117,5 +125,5 @@ GitHub Actions runs lint, type-check and all tests on every push to `main`.
 
 ## Not covered by automated tests
 
-- Real calls to Claude and Resend. The tests use fixed answers.
+- Real calls to Groq and Resend. The tests use fixed answers.
 - The page itself. I check the form, report, sharing and error states by hand in a browser, and speed and accessibility with Lighthouse.

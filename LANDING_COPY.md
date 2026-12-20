@@ -26,7 +26,7 @@
 The prices are exact: they come from each provider's official pricing page, and every one has a source and a check date. Your result is as good as the volumes you enter. It uses list prices, so it doesn't know about a discount you've negotiated. Where we had to assume something, such as how much traffic can go to a smaller model, we chose the cautious figure.
 
 **Is my data stored?**
-Not while you use the form: it stays in your browser. If you use the plain-English box, your text is sent to Anthropic's Claude to be read, and we don't save it. If you create a link or ask for an email, we store the workload you entered and any contact details you gave. The public link never shows your email, company or workload names.
+Not while you use the form: it stays in your browser. If you use the plain-English box, your text is sent to Groq, an AI provider, to be read, and we don't save it. If you create a link or ask for an email, we store the workload you entered and any contact details you gave. The public link never shows your email, company or workload names.
 
 **Will a cheaper model make my product worse?**
 It might, so test before you switch. We only suggest models rated good enough for your type of task on public benchmarks, and show three options. Try the suggestion on 50 to 100 of your own requests first.
