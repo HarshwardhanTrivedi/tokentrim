@@ -5,8 +5,23 @@ TokenTrim is a free calculator that shows engineering teams how much they oversp
 **Live app:** _deployment link goes here once it is live_
 **Demo video:** _link goes here_
 
-<!-- Screenshots: add at least three to docs/screenshots/ and link them here:
-     1. the workload form, 2. the report headline and lever chart, 3. the per-line breakdown. -->
+## Screenshots
+
+**Describe your usage, or fill in the form**
+
+![The plain-English box and the workload form](docs/screenshots/form.jpg)
+
+**See what you'd save, and which change saves it**
+
+![Report with monthly spend, annual saving and a chart of savings by lever](docs/screenshots/report.jpg)
+
+**Check the recommendation for each workload**
+
+![Recommended model, reason and top three options for two workloads](docs/screenshots/line-by-line.jpg)
+
+**Share it without your company details**
+
+![Public report page with a button to check your own bill](docs/screenshots/shared-report.jpg)
 
 ## Quick start
 
@@ -96,3 +111,9 @@ When the spend cap is hit, the intake pauses until midnight UTC and the visitor 
 | [PRICING_SOURCES.md](PRICING_SOURCES.md) | Every price, its official URL and check date |
 | [MODEL_TIERS.md](MODEL_TIERS.md) | Quality tiers, benchmark sources and judgment calls |
 | [PROMPTS.md](PROMPTS.md) | The intake prompt and output schema |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | System diagram, data flow, cost limits and scaling plan |
+| [TESTS.md](TESTS.md) | Every automated test and how to run it |
+| [GTM.md](GTM.md) | Who it's for and how to reach the first 100 users |
+| [UNIT_ECONOMICS.md](UNIT_ECONOMICS.md) | Customer value, acquisition cost and the path to $1M ARR |
+| [METRICS.md](METRICS.md) | North Star metric and what drives it |
+| [LANDING_COPY.md](LANDING_COPY.md) | Landing page copy and FAQ |
