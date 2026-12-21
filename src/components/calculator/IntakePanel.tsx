@@ -89,7 +89,7 @@ export function IntakePanel({ onApply }: { onApply: (result: IntakeApplied) => v
   return (
     <section
       aria-labelledby={`${textId}-heading`}
-      className="rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 shadow-sm sm:p-7"
+      className="glow-border rounded-3xl p-5 shadow-[0_12px_40px_-16px_rgba(16,185,129,0.45)] sm:p-7"
     >
       <p className="text-xs font-semibold tracking-wider text-emerald-800 uppercase">Step 1 · optional</p>
       <h2 id={`${textId}-heading`} className="mt-1 text-xl font-semibold text-stone-950">

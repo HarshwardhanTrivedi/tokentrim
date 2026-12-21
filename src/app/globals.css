@@ -96,6 +96,98 @@
   .snip { display: none; }
 }
 
+/* A torn paper edge: a strip of teeth. The hero tears off into the page; the footer tears in. */
+.torn {
+  --tooth: 18px;
+  height: calc(var(--tooth) / 2);
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--tooth) 100%;
+}
+.torn-up {
+  --tooth: 18px;
+  height: calc(var(--tooth) / 2);
+  mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--tooth) 100%;
+}
+
+/* A coupon: round notches bitten out of both sides. */
+.coupon {
+  mask:
+    radial-gradient(circle 16px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 16px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+}
+
+/* A border that slowly turns, round the plain-English box. */
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.glow-border {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(135deg, #ecfdf5, #fff 60%) padding-box,
+    conic-gradient(from var(--angle), #a7f3d0, #10b981, #5eead4, #a7f3d0 50%, #34d399, #a7f3d0) border-box;
+}
+
+/* The final, still state of each picture. Animations below only lead up to it. */
+.cut-scissors { left: 100%; }
+.cache-row { background: #6ee7b7; }
+.route-dot { offset-distance: 100%; offset-rotate: 0deg; }
+
+@keyframes slide { from { left: 0%; } }
+@keyframes reveal { from { translate: 0 48px; scale: 0.97; } }
+@keyframes route { from { offset-distance: 0%; } }
+@keyframes cache {
+  0%, 15% { background: #e7e5e4; }
+  40%, 100% { background: #6ee7b7; }
+}
+@keyframes twinkle { 50% { opacity: 0.2; } }
+@keyframes turn-border { to { --angle: 360deg; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .glow-border { animation: turn-border 6s linear infinite; }
+  .route-dot { animation: route 2.4s ease-in-out infinite; }
+  .cache-row { animation: cache 3s ease-out infinite; }
+  .twinkle { animation: twinkle 2.4s ease-in-out infinite; }
+
+  /* Driven by scrolling, where the browser supports it. Elsewhere it's all just shown. */
+  @supports (animation-timeline: view()) {
+    .cut-track { view-timeline-name: --cut; }
+    .cut-line {
+      animation: draw linear both;
+      animation-timeline: --cut;
+      animation-range: entry 40% cover 55%;
+    }
+    .cut-scissors {
+      animation: slide linear both;
+      animation-timeline: --cut;
+      animation-range: entry 40% cover 55%;
+    }
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    .bar-shrink {
+      transform-origin: left;
+      animation: draw linear both;
+      animation-timeline: view();
+      animation-range: entry 30% cover 45%;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .twinkle { opacity: 0.6; }
+}
+
+/* The footer's giant name: outlined letters that fade into the glow. */
+.wordmark {
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(110 231 183 / 0.35);
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.12), transparent 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
 /* A highlighter stroke behind a few words of a heading. */
 .marker {
   background: linear-gradient(transparent 60%, #a7f3d0 60%, #a7f3d0 92%, transparent 92%);

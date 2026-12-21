@@ -24,15 +24,29 @@ const QUESTIONS = [
 
 export function Faq() {
   return (
-    <section aria-labelledby="faq-heading" className="flex flex-col gap-4">
-      <h2 id="faq-heading" className="scroll-mt-20 text-2xl font-semibold text-stone-950">
-        Questions people ask
-      </h2>
-      <div className="divide-y divide-stone-200 rounded-3xl border border-stone-200 bg-white">
+    <section aria-labelledby="faq-heading" className="grid gap-6 md:grid-cols-[1fr_2fr] md:gap-10">
+      <div>
+        <h2 id="faq-heading" className="scroll-mt-20 text-3xl font-semibold tracking-tight text-stone-950">
+          Questions people ask
+        </h2>
+        <p className="mt-2 text-stone-600">Before you trust the number.</p>
+      </div>
+      <div className="flex flex-col gap-3">
         {QUESTIONS.map(({ q, a }) => (
-          <details key={q} className="px-5 py-4 sm:px-6">
-            <summary className="cursor-pointer font-medium text-stone-900">{q}</summary>
-            <p className="mt-2 max-w-3xl text-stone-700">{a}</p>
+          <details
+            key={q}
+            className="group rounded-2xl border border-stone-200 bg-white px-5 py-4 transition-colors open:border-emerald-300 open:shadow-[0_8px_30px_-12px_rgba(16,185,129,0.35)] sm:px-6"
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-stone-900 [&::-webkit-details-marker]:hidden">
+              {q}
+              <span
+                aria-hidden
+                className="flex size-7 shrink-0 items-center justify-center rounded-full bg-stone-100 text-lg leading-none text-stone-700 transition-transform group-open:rotate-45 group-open:bg-emerald-400 group-open:text-stone-950"
+              >
+                +
+              </span>
+            </summary>
+            <p className="mt-3 max-w-3xl text-stone-700">{a}</p>
           </details>
         ))}
       </div>

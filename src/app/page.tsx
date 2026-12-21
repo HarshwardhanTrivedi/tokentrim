@@ -1,17 +1,13 @@
 import { Faq } from "@/components/Faq";
 import { Calculator } from "@/components/calculator/Calculator";
+import { HowItWorks } from "@/components/landing/HowItWorks";
+import { SavingsBento } from "@/components/landing/SavingsBento";
 import { BillReceipt } from "@/components/site/BillReceipt";
 import { PriceTicker } from "@/components/site/PriceTicker";
 import { neonButton, SiteHeader } from "@/components/site/SiteHeader";
 import { MODELS } from "@/lib/pricing/catalog";
 
 const PROVIDER_COUNT = new Set(MODELS.map((m) => m.provider)).size;
-
-const STEPS = [
-  { title: "Describe what you run", text: "In a sentence, or line by line in the form." },
-  { title: "Check the numbers", text: "Anything we guessed is marked for you to confirm." },
-  { title: "See what to change", text: "A cheaper model, caching, batch, and what each saves." },
-];
 
 export default function Home() {
   return (
@@ -71,28 +67,16 @@ export default function Home() {
           </div>
           <PriceTicker />
         </section>
+        <div aria-hidden className="torn bg-stone-950" />
 
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-14 px-4 py-12 sm:px-6 sm:py-16">
-          <ol className="grid gap-4 sm:grid-cols-3" aria-label="How it works">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="flex gap-3">
-                <span
-                  aria-hidden
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-stone-950 text-sm font-semibold text-emerald-300 ring-4 ring-emerald-100"
-                >
-                  {i + 1}
-                </span>
-                <span>
-                  <span className="block font-semibold text-stone-950">{s.title}</span>
-                  <span className="block text-sm text-stone-600">{s.text}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-20 px-4 py-12 sm:px-6 sm:py-16">
+          <HowItWorks />
 
           <div id="calculator" className="scroll-mt-20">
             <Calculator />
           </div>
+
+          <SavingsBento />
 
           <Faq />
         </div>
