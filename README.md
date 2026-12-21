@@ -3,7 +3,7 @@
 TokenTrim is a free calculator that shows engineering teams how much they overspend on LLM APIs and what to change. You describe your workload (or type it in plain English), and it shows the cheaper models that still meet your quality bar, the caching, batch and routing discounts you're missing, and the exact monthly and annual saving. It is built for founders and engineering leads whose API bill has grown faster than anyone has had time to look at it, and it is a lead-generation tool for Meterline, a (fictional) committed-capacity and routing provider.
 
 **Live app:** https://tokentrim-seven-lovat.vercel.app
-**Demo video:** _link goes here_
+**Demo video (1:46, silent, with captions):** https://tokentrim-seven-lovat.vercel.app/demo.webm
 
 ## Screenshots
 
