@@ -6,7 +6,7 @@
 
 **Subheadline:** See the cheaper models that still meet your quality bar, the caching and batch discounts you're missing, and what you'd save. Free, no sign-up.
 
-**Primary button:** Calculate my savings
+**Primary button:** Check my bill (in the header and the hero; it jumps to the calculator). The form's own button says "Calculate my savings".
 
 ## Social proof (mocked)
 

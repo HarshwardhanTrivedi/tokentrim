@@ -7,6 +7,10 @@ TokenTrim is a free calculator that shows engineering teams how much they oversp
 
 ## Screenshots
 
+**The landing page: the example bill, trimmed by the calculator**
+
+![Landing page with a receipt showing a $1,520 bill cut to $39.56](docs/screenshots/landing.jpg)
+
 **Describe your usage, or fill in the form**
 
 ![The plain-English box and the workload form](docs/screenshots/form.jpg)
@@ -15,9 +19,13 @@ TokenTrim is a free calculator that shows engineering teams how much they oversp
 
 ![Report with monthly spend, annual saving and a chart of savings by lever](docs/screenshots/report.jpg)
 
+**See the bill if your usage grows**
+
+![The same workloads at three times today's volume, with and without the changes](docs/screenshots/growth.jpg)
+
 **Check the recommendation for each workload**
 
-![Recommended model, reason and top three options for two workloads](docs/screenshots/line-by-line.jpg)
+![Recommended model, reason and top three options](docs/screenshots/line-by-line.jpg)
 
 **Share it without your company details**
 
