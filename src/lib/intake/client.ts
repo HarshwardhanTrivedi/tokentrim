@@ -28,9 +28,7 @@ export function intakeModel(): string {
 
 /** Paid prices from our own catalog; an unknown model is priced high so the cap stays safe. */
 export function intakeRates(model: string): TokenRates {
-  if (!hasModel(model)) return { inputPerM: 10, outputPerM: 50 };
-  const { standard } = getModel(model);
-  return { inputPerM: standard.inputPerM, outputPerM: standard.outputPerM };
+  return hasModel(model) ? getModel(model).standard : { inputPerM: 10, outputPerM: 50 };
 }
 
 // The JSON schema is sent with every call and counts as input.
@@ -38,7 +36,7 @@ const JSON_SCHEMA = z.toJSONSchema(IntakeOutputSchema);
 export const INTAKE_PROMPT_OVERHEAD_CHARS =
   INTAKE_SYSTEM_PROMPT.length + JSON.stringify(JSON_SCHEMA).length + 200;
 
-export type IntakeCallResult =
+type IntakeCallResult =
   | { kind: "ok"; output: unknown; inputTokens: number; outputTokens: number }
   | { kind: "refused" | "truncated" | "unparsed"; inputTokens: number; outputTokens: number };
 

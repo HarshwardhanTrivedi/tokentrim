@@ -67,6 +67,10 @@ function write(drafts: DraftLine[]): void {
   } catch {
     memoryRaw = raw;
   }
+  // We already have the parsed form, so skip re-parsing it, and keep untouched lines as the same
+  // objects so their editors don't re-render.
+  cachedRaw = raw;
+  cached = drafts;
   for (const listener of listeners) listener();
 }
 

@@ -1,27 +1,12 @@
 import { z } from "zod";
 import { hasModel } from "../pricing/catalog";
-import type { QualityRequirement, TaskType, WorkloadLine } from "../types";
+import { QUALITY_REQUIREMENTS, TASK_TYPES, type WorkloadLine } from "../types";
 
 /**
  * One schema for a workload line, used everywhere a line crosses a trust boundary:
- * the form, the LLM intake (day 3), and saved reports read back from the database.
+ * the form, the LLM intake, and saved reports read back from the database.
  * Shares are 0..1 here; the form shows them as percentages.
  */
-
-export const TASK_TYPES = [
-  "chat",
-  "classification",
-  "summarisation",
-  "code",
-  "rag",
-  "agentic",
-] as const satisfies readonly TaskType[];
-
-export const QUALITY_REQUIREMENTS = [
-  "frontier",
-  "good-enough",
-  "cheapest",
-] as const satisfies readonly QualityRequirement[];
 
 /** Upper bounds keep absurd inputs (typos, pasted junk) out of the engine. */
 export const LIMITS = {

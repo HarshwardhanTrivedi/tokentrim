@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { siteUrl } from "@/lib/site";
+import { SITE_NAME, SITE_TAGLINE, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -11,10 +11,10 @@ const geistSans = Geist({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  title: "TokenTrim: find out what your LLM bill should be",
+  title: { default: `${SITE_NAME}: ${SITE_TAGLINE}`, template: `%s · ${SITE_NAME}` },
   description:
     "Free LLM cost calculator. Compare models from OpenAI, Anthropic, Google, Mistral, DeepSeek and open-weight hosts, and see what caching, batch and routing would save you.",
-  openGraph: { siteName: "TokenTrim", type: "website" },
+  openGraph: { siteName: SITE_NAME, type: "website" },
   twitter: { card: "summary_large_image" },
 };
 

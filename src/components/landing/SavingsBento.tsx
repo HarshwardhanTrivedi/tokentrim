@@ -1,24 +1,27 @@
 import { COMMITTED_DISCOUNT, ROUTABLE_SHARE } from "@/lib/engine/assumptions";
+import { formatPercent, formatPricePerM } from "@/lib/labels";
 import { MODELS } from "@/lib/pricing/catalog";
+import { eyebrow } from "../ui";
 
 // Every figure below is worked out from the price catalogue and the engine's own assumptions,
 // so this section can't drift from what the calculator does.
 const outputs = MODELS.map((m) => m.standard.outputPerM);
-const priceSpread = Math.round(Math.max(...outputs) / Math.min(...outputs));
+const maxOutput = Math.max(...outputs);
+const minOutput = Math.min(...outputs);
+const priceSpread = Math.round(maxOutput / minOutput);
 const cheapCache = MODELS.filter(
   (m) => m.standard.cacheReadPerM !== null && m.standard.cacheReadPerM <= m.standard.inputPerM * 0.1,
 ).length;
 const halfBatch = MODELS.filter((m) => m.batchMultiplier === 0.5).length;
-const maxRoutable = Math.round(Math.max(...Object.values(ROUTABLE_SHARE)) * 100);
-const committed = Math.round(COMMITTED_DISCOUNT * 100);
+const maxRoutable = formatPercent(Math.max(...Object.values(ROUTABLE_SHARE)));
 
-const card = "reveal relative overflow-hidden rounded-3xl p-6 sm:p-7";
+const tile = "reveal relative overflow-hidden rounded-3xl p-6 sm:p-7";
 
 export function SavingsBento() {
   return (
     <section aria-labelledby="levers-heading" className="flex flex-col gap-6">
       <div className="max-w-2xl">
-        <p className="text-sm font-semibold tracking-wider text-emerald-800 uppercase">Where the money comes from</p>
+        <p className={`${eyebrow} text-sm`}>Where the money comes from</p>
         <h2 id="levers-heading" className="mt-2 text-3xl font-semibold tracking-tight text-balance text-stone-950 sm:text-4xl">
           Four ways your bill gets smaller, checked in order.
         </h2>
@@ -26,8 +29,8 @@ export function SavingsBento() {
 
       <div className="grid gap-4 md:grid-cols-6">
         {/* 1. Cheaper model: the big one. */}
-        <article className={`${card} bg-stone-950 text-white md:col-span-4`}>
-          <div aria-hidden className="pointer-events-none absolute -top-20 -right-10 size-64 rounded-full bg-emerald-500/30 blur-3xl" />
+        <article className={`${tile} bg-stone-950 text-white md:col-span-4`}>
+          <div aria-hidden className="glow pointer-events-none absolute -top-40 -right-32 size-[28rem] [--glow:rgb(16_185_129/0.3)]" />
           <p className="text-sm font-medium text-emerald-300">1 · Cheaper model</p>
           <p className="mt-3 text-5xl font-semibold tracking-tight sm:text-6xl">
             {priceSpread}×
@@ -38,20 +41,18 @@ export function SavingsBento() {
           </p>
           <div aria-hidden className="mt-6 flex flex-col gap-2 font-mono text-xs text-stone-400">
             <div className="flex items-center gap-3">
-              <span className="bar-shrink h-3 w-full rounded-full bg-gradient-to-r from-stone-500 to-stone-400" />
-              <span className="shrink-0">${Math.max(...outputs)}</span>
+              <span className="bar-draw h-3 w-full rounded-full bg-gradient-to-r from-stone-500 to-stone-400" />
+              <span className="shrink-0">{formatPricePerM(maxOutput)}</span>
             </div>
             <div className="flex items-center gap-3">
-              <span className="h-3 w-full">
-                <span className="bar-grow block h-3 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399]" />
-              </span>
-              <span className="shrink-0 text-emerald-300">${Math.min(...outputs).toFixed(2)}</span>
+              <span className="mr-auto h-3 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399]" />
+              <span className="shrink-0 text-emerald-300">{formatPricePerM(minOutput)}</span>
             </div>
           </div>
         </article>
 
         {/* 2. Routing: one stream splits in two. */}
-        <article className={`${card} border border-stone-200 bg-white md:col-span-2`}>
+        <article className={`${tile} border border-stone-200 bg-white md:col-span-2`}>
           <p className="text-sm font-medium text-emerald-800">2 · Routing</p>
           <svg aria-hidden viewBox="0 0 200 90" className="mt-4 h-24 w-full">
             <path d="M0 45H80C110 45 110 15 140 15H200" fill="none" stroke="#d6d3d1" strokeWidth="2" />
@@ -63,12 +64,12 @@ export function SavingsBento() {
           </svg>
           <p className="mt-3 text-stone-700">
             If you need a top model, the easy requests can still go to a small one. We assume at most{" "}
-            {maxRoutable}% of them are easy.
+            {maxRoutable} of them are easy.
           </p>
         </article>
 
         {/* 3. Caching: the repeated part of the prompt gets cheap. */}
-        <article className={`${card} border border-stone-200 bg-white md:col-span-3`}>
+        <article className={`${tile} border border-stone-200 bg-white md:col-span-3`}>
           <p className="text-sm font-medium text-emerald-800">3 · Prompt caching</p>
           <div aria-hidden className="mt-4 flex flex-col gap-1.5">
             {[100, 92, 96, 70].map((w, i) => (
@@ -87,7 +88,7 @@ export function SavingsBento() {
         </article>
 
         {/* 4. Batch: half price overnight. */}
-        <article className={`${card} border border-stone-200 bg-gradient-to-br from-indigo-950 to-stone-950 text-white md:col-span-3`}>
+        <article className={`${tile} border border-stone-200 bg-gradient-to-br from-indigo-950 to-stone-950 text-white md:col-span-3`}>
           <div aria-hidden className="pointer-events-none absolute inset-0">
             {[
               [12, 20], [30, 60], [55, 18], [70, 70], [85, 35], [45, 80],
@@ -115,10 +116,10 @@ export function SavingsBento() {
         </article>
 
         {/* On top: the Meterline discount, as a coupon. */}
-        <article className={`${card} coupon bg-emerald-400 text-stone-950 md:col-span-6`}>
+        <article className={`${tile} coupon bg-emerald-400 text-stone-950 md:col-span-6`}>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:px-6">
             <p className="text-sm font-semibold tracking-wider uppercase">On top, with Meterline</p>
-            <p className="text-4xl font-semibold tracking-tight sm:text-5xl">{committed}% off</p>
+            <p className="text-4xl font-semibold tracking-tight sm:text-5xl">{formatPercent(COMMITTED_DISCOUNT)} off</p>
             <p className="max-w-sm text-stone-900">
               Committed capacity, taken off whatever is left. Always shown on its own line, so you can
               see your saving without it.

@@ -1,4 +1,4 @@
-import type { QualityRequirement, QualityTier, TaskType } from "../types";
+import { type QualityRequirement, type QualityTier, TASK_TYPES, type TaskType } from "../types";
 
 /**
  * Quality tier per model per task type: 1 = frontier for this task, 2 = solid, 3 = adequate for
@@ -20,15 +20,6 @@ type Row = readonly [
   QualityTier | null,
   QualityTier | null,
   QualityTier | null,
-];
-
-const TASK_ORDER: readonly TaskType[] = [
-  "chat",
-  "classification",
-  "summarisation",
-  "code",
-  "rag",
-  "agentic",
 ];
 
 //                                        chat  cls   sum   code  rag   agent
@@ -57,23 +48,24 @@ const TABLE: Record<string, Row> = {
 export function qualityTier(modelId: string, task: TaskType): QualityTier | null {
   const row = TABLE[modelId];
   if (!row) return null;
-  return row[TASK_ORDER.indexOf(task)] ?? null;
+  return row[TASK_TYPES.indexOf(task)] ?? null;
 }
 
 /** Worst tier a requirement accepts. */
-export const MAX_TIER: Record<QualityRequirement, QualityTier> = {
+const MAX_TIER: Record<QualityRequirement, QualityTier> = {
   frontier: 1,
   "good-enough": 2,
   cheapest: 3,
 };
 
-export function meetsRequirement(
+/** The model's tier for the task if it meets the requirement, otherwise null. */
+export function tierMeeting(
   modelId: string,
   task: TaskType,
   requirement: QualityRequirement,
-): boolean {
+): QualityTier | null {
   const tier = qualityTier(modelId, task);
-  return tier !== null && tier <= MAX_TIER[requirement];
+  return tier !== null && tier <= MAX_TIER[requirement] ? tier : null;
 }
 
 export function tieredModelIds(): string[] {

@@ -1,6 +1,10 @@
 import "server-only";
 import postgres from "postgres";
-import type { Db } from "./reports/store";
+
+/** The one database call the app needs. Tests pass an in-process Postgres with the same shape. */
+export interface Db {
+  query(text: string, params: (string | number | null)[]): Promise<Record<string, unknown>[]>;
+}
 
 let db: Db | null = null;
 

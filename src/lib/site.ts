@@ -1,3 +1,6 @@
+export const SITE_NAME = "TokenTrim";
+export const SITE_TAGLINE = "find out what your LLM bill should be";
+
 /**
  * The site's own address, for links in emails and share previews. Read from the environment,
  * never from the request's Host header, which a caller can forge.

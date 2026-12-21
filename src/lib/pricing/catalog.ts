@@ -1,18 +1,12 @@
-import type { ModelPricing, PriceBand } from "../types";
+import type { ModelPricing, PriceBand, ProviderId } from "../types";
 
 /**
- * Every price here must match PRICING_SOURCES.md. Prices are USD per 1M tokens.
- * When a provider changes a price: update this file, PRICING_SOURCES.md and the checkedOn date together.
+ * Every price here must match PRICING_SOURCES.md, which links each provider's pricing page.
+ * Prices are USD per 1M tokens. When a provider changes a price, update this file,
+ * PRICING_SOURCES.md and PRICES_CHECKED_ON together.
  */
 
-const CHECKED = "2026-12-18";
-
-const OPENAI = "https://developers.openai.com/api/docs/pricing";
-const ANTHROPIC = "https://platform.claude.com/docs/en/about-claude/pricing";
-const GOOGLE = "https://ai.google.dev/gemini-api/docs/pricing";
-const MISTRAL = "https://docs.mistral.ai/inference/pricing";
-const DEEPSEEK = "https://api-docs.deepseek.com/quick_start/pricing/";
-const GROQ = "https://console.groq.com/docs/models";
+export const PRICES_CHECKED_ON = "2026-12-18";
 
 /** OpenAI's "Long" rates apply to the whole request once input exceeds 272,000 tokens. */
 const OPENAI_LONG_THRESHOLD = 272_000;
@@ -37,9 +31,6 @@ export const MODELS: readonly ModelPricing[] = [
     standard: band(8, 40, 0.4, 10),
     longContext: { thresholdTokens: OPENAI_LONG_THRESHOLD, ...band(16, 60, 0.8, 20) },
     batchMultiplier: 0.5,
-    openWeight: false,
-    sourceUrl: OPENAI,
-    checkedOn: CHECKED,
   },
   {
     id: "gpt-6.2-sol",
@@ -49,9 +40,6 @@ export const MODELS: readonly ModelPricing[] = [
     standard: band(2, 10, 0.1, 2.5),
     longContext: { thresholdTokens: OPENAI_LONG_THRESHOLD, ...band(4, 15, 0.2, 5) },
     batchMultiplier: 0.5,
-    openWeight: false,
-    sourceUrl: OPENAI,
-    checkedOn: CHECKED,
   },
   {
     id: "gpt-6.1-terra",
@@ -61,9 +49,6 @@ export const MODELS: readonly ModelPricing[] = [
     standard: band(1, 5, 0.05, 1.25),
     longContext: { thresholdTokens: OPENAI_LONG_THRESHOLD, ...band(2, 7.5, 0.1, 2.5) },
     batchMultiplier: 0.5,
-    openWeight: false,
-    sourceUrl: OPENAI,
-    checkedOn: CHECKED,
   },
   {
     id: "gpt-6-luna",
@@ -73,9 +58,6 @@ export const MODELS: readonly ModelPricing[] = [
     standard: band(0.1, 0.5, 0.01, 0.125),
     longContext: { thresholdTokens: OPENAI_LONG_THRESHOLD, ...band(0.2, 0.75, 0.02, 0.25) },
     batchMultiplier: 0.5,
-    openWeight: false,
-    sourceUrl: OPENAI,
-    checkedOn: CHECKED,
   },
 
   // ---------- Anthropic: 5-minute cache writes cost 1.25x input ----------
@@ -86,9 +68,6 @@ export const MODELS: readonly ModelPricing[] = [
     size: "flagship",
     standard: band(8, 40, 0.2, 10),
     batchMultiplier: 0.5,
-    openWeight: false,
-    sourceUrl: ANTHROPIC,
-    checkedOn: CHECKED,
   },
   {
     id: "claude-opus-5-5",
@@ -97,9 +76,6 @@ export const MODELS: readonly ModelPricing[] = [
     size: "flagship",
     standard: band(4, 20, 0.2, 5),
     batchMultiplier: 0.5,
-    openWeight: false,
-    sourceUrl: ANTHROPIC,
-    checkedOn: CHECKED,
   },
   {
     id: "claude-sonnet-5-5",
@@ -108,9 +84,6 @@ export const MODELS: readonly ModelPricing[] = [
     size: "mid",
     standard: band(2, 10, 0.1, 2.5),
     batchMultiplier: 0.5,
-    openWeight: false,
-    sourceUrl: ANTHROPIC,
-    checkedOn: CHECKED,
   },
   {
     id: "claude-haiku-5-5",
@@ -120,9 +93,6 @@ export const MODELS: readonly ModelPricing[] = [
     standard: band(0.1, 0.5, 0.01, 0.125),
     longContext: { thresholdTokens: 100_000, ...band(0.5, 2.5, 0.05, 0.625) },
     batchMultiplier: 0.5,
-    openWeight: false,
-    sourceUrl: ANTHROPIC,
-    checkedOn: CHECKED,
   },
 
   // ---------- Google Gemini: implicit caching, no write premium until 2027-01-12 ----------
@@ -133,10 +103,7 @@ export const MODELS: readonly ModelPricing[] = [
     size: "flagship",
     standard: band(4, 20, 0.2, 4),
     batchMultiplier: 0.5,
-    openWeight: false,
-    sourceUrl: GOOGLE,
-    checkedOn: CHECKED,
-    note: "From 2027-01-12, Gemini 4 cache writes cost 1.25x input.",
+    // From 2027-01-12, Gemini 4 cache writes cost 1.25x input.
   },
   {
     id: "gemini-4-neon",
@@ -145,10 +112,7 @@ export const MODELS: readonly ModelPricing[] = [
     size: "flagship",
     standard: band(3, 15, 0.15, 3),
     batchMultiplier: 0.5,
-    openWeight: false,
-    sourceUrl: GOOGLE,
-    checkedOn: CHECKED,
-    note: "From 2027-01-12, Gemini 4 cache writes cost 1.25x input.",
+    // From 2027-01-12, Gemini 4 cache writes cost 1.25x input.
   },
   {
     id: "gemini-4-hydrogen",
@@ -157,10 +121,7 @@ export const MODELS: readonly ModelPricing[] = [
     size: "mid",
     standard: band(1.5, 7.5, 0.075, 1.5),
     batchMultiplier: 0.5,
-    openWeight: false,
-    sourceUrl: GOOGLE,
-    checkedOn: CHECKED,
-    note: "From 2027-01-12, Gemini 4 cache writes cost 1.25x input.",
+    // From 2027-01-12, Gemini 4 cache writes cost 1.25x input.
   },
   {
     id: "gemini-3.5-flash-lite",
@@ -169,10 +130,7 @@ export const MODELS: readonly ModelPricing[] = [
     size: "small",
     standard: band(0.3, 2.5, 0.03, 0.3),
     batchMultiplier: 0.5,
-    openWeight: false,
-    sourceUrl: GOOGLE,
-    checkedOn: CHECKED,
-    note: "Assumes implicit caching; explicit caches add a storage fee per hour.",
+    // Assumes implicit caching; explicit caches add a storage fee per hour.
   },
 
   // ---------- Mistral: no cache write premium; small models have no cached price ----------
@@ -183,9 +141,6 @@ export const MODELS: readonly ModelPricing[] = [
     size: "flagship",
     standard: band(0.7, 2.1, 0.07, 0.7),
     batchMultiplier: 0.5,
-    openWeight: false,
-    sourceUrl: MISTRAL,
-    checkedOn: CHECKED,
   },
   {
     id: "mistral-small-4",
@@ -194,9 +149,6 @@ export const MODELS: readonly ModelPricing[] = [
     size: "mid",
     standard: band(0.15, 0.6, null, null),
     batchMultiplier: 0.5,
-    openWeight: false,
-    sourceUrl: MISTRAL,
-    checkedOn: CHECKED,
   },
   {
     id: "ministral-3-3b",
@@ -205,9 +157,6 @@ export const MODELS: readonly ModelPricing[] = [
     size: "small",
     standard: band(0.1, 0.1, null, null),
     batchMultiplier: 0.5,
-    openWeight: false,
-    sourceUrl: MISTRAL,
-    checkedOn: CHECKED,
   },
 
   // ---------- DeepSeek: peak prices (the conservative case); only two API models exist ----------
@@ -218,10 +167,7 @@ export const MODELS: readonly ModelPricing[] = [
     size: "flagship",
     standard: band(1.32, 3.96, 0.044, 1.32),
     batchMultiplier: null,
-    openWeight: false,
-    sourceUrl: DEEPSEEK,
-    checkedOn: CHECKED,
-    note: "Peak rates. Off-peak is half price; no batch API listed.",
+    // Peak rates. Off-peak is half price; no batch API listed.
   },
   {
     id: "deepseek-flash",
@@ -230,10 +176,7 @@ export const MODELS: readonly ModelPricing[] = [
     size: "small",
     standard: band(0.3, 1.2, 0.006, 0.3),
     batchMultiplier: null,
-    openWeight: false,
-    sourceUrl: DEEPSEEK,
-    checkedOn: CHECKED,
-    note: "Peak rates. Off-peak is half price; no batch API listed.",
+    // Peak rates. Off-peak is half price; no batch API listed.
   },
 
   // ---------- Open-weight on a hosted provider (Groq): cache and batch discounts don't stack ----------
@@ -245,10 +188,7 @@ export const MODELS: readonly ModelPricing[] = [
     standard: band(0.33, 0.71, 0.165, 0.33),
     batchMultiplier: 0.5,
     cacheStacksWithBatch: false,
-    openWeight: true,
-    sourceUrl: GROQ,
-    checkedOn: CHECKED,
-    note: "Cached input 50% off (console.groq.com/docs/prompt-caching); batch 50% off, not stacked with caching (console.groq.com/docs/batch).",
+    // Cached input 50% off (console.groq.com/docs/prompt-caching); batch 50% off, not stacked with caching (console.groq.com/docs/batch).
   },
   {
     id: "openai/gpt-oss-20b",
@@ -258,13 +198,13 @@ export const MODELS: readonly ModelPricing[] = [
     standard: band(0.17, 0.36, 0.085, 0.17),
     batchMultiplier: 0.5,
     cacheStacksWithBatch: false,
-    openWeight: true,
-    sourceUrl: GROQ,
-    checkedOn: CHECKED,
   },
 ] as const;
 
 const BY_ID = new Map(MODELS.map((m) => [m.id, m]));
+
+/** Providers in catalogue order. */
+export const PROVIDERS: readonly ProviderId[] = [...new Set(MODELS.map((m) => m.provider))];
 
 export function getModel(id: string): ModelPricing {
   const model = BY_ID.get(id);

@@ -8,15 +8,11 @@ export type ProviderId =
   | "deepseek"
   | "groq";
 
-export type TaskType =
-  | "chat"
-  | "classification"
-  | "summarisation"
-  | "code"
-  | "rag"
-  | "agentic";
+export const TASK_TYPES = ["chat", "classification", "summarisation", "code", "rag", "agentic"] as const;
+export type TaskType = (typeof TASK_TYPES)[number];
 
-export type QualityRequirement = "frontier" | "good-enough" | "cheapest";
+export const QUALITY_REQUIREMENTS = ["frontier", "good-enough", "cheapest"] as const;
+export type QualityRequirement = (typeof QUALITY_REQUIREMENTS)[number];
 
 /** Where a model sits in its own provider's line-up (not a quality claim). */
 export type SizeClass = "flagship" | "mid" | "small";
@@ -51,11 +47,6 @@ export interface ModelPricing {
    * two; Groq bills every batch token at the batch rate and drops the cache discount. Default true.
    */
   cacheStacksWithBatch?: boolean;
-  /** True when the model weights are openly available (served here by a hosted provider). */
-  openWeight: boolean;
-  sourceUrl: string;
-  checkedOn: string; // YYYY-MM-DD
-  note?: string;
 }
 
 export interface WorkloadLine {

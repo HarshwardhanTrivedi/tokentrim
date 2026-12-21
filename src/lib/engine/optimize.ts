@@ -1,11 +1,13 @@
+import { formatPercent } from "../labels";
 import { getModel, MODELS } from "../pricing/catalog";
-import { meetsRequirement, qualityTier } from "../pricing/tiers";
+import { qualityTier, tierMeeting } from "../pricing/tiers";
 import type { LeverId, ModelPricing, QualityTier, WorkloadLine } from "../types";
 import {
   COMMITTED_DISCOUNT,
   EFFICIENT_THRESHOLD_USD,
   HIGH_SAVINGS_THRESHOLD_USD,
   ROUTABLE_SHARE,
+  TOP_OPTIONS,
 } from "./assumptions";
 import { type CostOptions, monthlyCost, type TrafficSlice } from "./cost";
 
@@ -30,7 +32,7 @@ export interface ModelOption {
   monthlyCost: number;
 }
 
-export interface LeverStep {
+interface LeverStep {
   lever: LeverId;
   costBefore: number;
   costAfter: number;
@@ -82,11 +84,10 @@ function leverOptions(line: WorkloadLine, caching: boolean, batch: boolean): Cos
  * Models that meet the line's quality requirement, cheapest fully-optimised first. At the same
  * price, today's provider wins: switching has a cost (contract, SDK, testing) we don't price.
  */
-export function rankCandidates(line: WorkloadLine): ModelOption[] {
+function rankCandidates(line: WorkloadLine): ModelOption[] {
   const options: ModelOption[] = [];
   for (const model of MODELS) {
-    if (!meetsRequirement(model.id, line.taskType, line.quality)) continue;
-    const tier = qualityTier(model.id, line.taskType);
+    const tier = tierMeeting(model.id, line.taskType, line.quality);
     if (tier === null) continue;
     options.push({
       modelId: model.id,
@@ -108,7 +109,7 @@ function routingTarget(line: WorkloadLine, exclude: string): ModelPricing | null
   let bestCost = Infinity;
   for (const model of MODELS) {
     if (model.id === exclude) continue;
-    if (!meetsRequirement(model.id, line.taskType, "good-enough")) continue;
+    if (tierMeeting(model.id, line.taskType, "good-enough") === null) continue;
     const cost = monthlyCost(model, slice(line));
     if (cost < bestCost) {
       best = model;
@@ -167,7 +168,7 @@ export function optimiseLine(line: WorkloadLine): LineResult {
       "routing",
       cost,
       routed,
-      `Send the easiest ${Math.round(share * 100)}% of requests to ${target.displayName}.`,
+      `Send the easiest ${formatPercent(share)} of requests to ${target.displayName}.`,
     );
     steps.push(s);
     if (s.applied) {
@@ -194,7 +195,7 @@ export function optimiseLine(line: WorkloadLine): LineResult {
     "caching",
     cost,
     mix(true, false),
-    `Cache the repeated ${Math.round(line.cacheablePrefixShare * 100)}% of each prompt.`,
+    `Cache the repeated ${formatPercent(line.cacheablePrefixShare)} of each prompt.`,
   );
   steps.push(cachingStep);
   cost = cachingStep.costAfter;
@@ -204,7 +205,7 @@ export function optimiseLine(line: WorkloadLine): LineResult {
     "batch",
     cost,
     mix(cachingStep.applied, true),
-    `Send the ${Math.round(line.batchableShare * 100)}% of requests that can wait through the batch API.`,
+    `Send the ${formatPercent(line.batchableShare)} of requests that can wait through the batch API.`,
   );
   steps.push(batchStep);
   cost = batchStep.costAfter;
@@ -214,12 +215,12 @@ export function optimiseLine(line: WorkloadLine): LineResult {
     "committed",
     cost,
     cost * (1 - COMMITTED_DISCOUNT),
-    `Meterline committed capacity: assumed flat ${COMMITTED_DISCOUNT * 100}% off list price.`,
+    `Meterline committed capacity: assumed flat ${formatPercent(COMMITTED_DISCOUNT)} off list price.`,
   );
   steps.push(committedStep);
   cost = committedStep.costAfter;
 
-  const result: LineResult = {
+  const result = {
     lineId: line.id,
     label: line.label,
     currentModelId: current.id,
@@ -229,17 +230,18 @@ export function optimiseLine(line: WorkloadLine): LineResult {
     optimisedMonthly: cost,
     savingMonthly: currentMonthly - cost,
     steps,
-    topOptions: ranked.slice(0, 3),
-    reason: "",
+    topOptions: ranked.slice(0, TOP_OPTIONS),
   };
-  result.reason = explain(result, line);
-  return result;
+  return { ...result, reason: explain(result, line) };
 }
 
+/** Levers that save money on their own, before Meterline's discount. */
+export const isOrganicLever = (lever: LeverId) => lever !== "committed";
+
 /** One plain sentence on the biggest change, built from the numbers rather than from an LLM. */
-function explain(r: LineResult, line: WorkloadLine): string {
+function explain(r: Omit<LineResult, "reason">, line: WorkloadLine): string {
   const biggest = r.steps
-    .filter((s) => s.lever !== "committed" && s.applied)
+    .filter((s) => isOrganicLever(s.lever) && s.applied)
     .sort((a, b) => b.saving - a.saving)[0];
   if (!biggest) {
     return "This line is already efficient; only Meterline's committed-capacity discount applies.";

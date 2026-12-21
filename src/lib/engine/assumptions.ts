@@ -31,6 +31,9 @@ export const ROUTABLE_SHARE: Record<TaskType, number> = {
   agentic: 0.1,
 };
 
+/** How many qualifying models the report lists per workload. */
+export const TOP_OPTIONS = 3;
+
 /** Savings below this per month are reported as "already efficient". */
 export const EFFICIENT_THRESHOLD_USD = 50;
 

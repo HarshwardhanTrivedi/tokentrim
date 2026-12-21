@@ -1,15 +1,16 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { forecastReport, GROWTH_FACTORS, type GrowthFactor } from "@/lib/engine/forecast";
 import { formatUsd } from "@/lib/labels";
 import type { WorkloadLine } from "@/lib/types";
+import { card } from "../ui";
 
 /** "What if we grow?": the same workloads at 2x to 10x today's volume, at today's prices. */
 export function GrowthForecast({ lines }: { lines: WorkloadLine[] }) {
   const [factor, setFactor] = useState<GrowthFactor>(2);
   const name = useId();
-  const report = forecastReport(lines, factor);
+  const report = useMemo(() => forecastReport(lines, factor), [lines, factor]);
   const max = Math.max(report.currentMonthly, 1);
   const label = factor === 1 ? "today's usage" : `${factor}× today's usage`;
 
@@ -21,7 +22,7 @@ export function GrowthForecast({ lines }: { lines: WorkloadLine[] }) {
   return (
     <section
       aria-labelledby={`${name}-heading`}
-      className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7"
+      className={card}
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>

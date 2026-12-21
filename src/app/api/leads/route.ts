@@ -1,9 +1,9 @@
+import { after } from "next/server";
 import { getDb } from "@/lib/db";
 import { buildReport } from "@/lib/engine/optimize";
-import { fail, readJson } from "@/lib/http";
-import { clientIp } from "@/lib/intake/guard";
-import { purgeOldHits, takeHits } from "@/lib/limits";
-import { deliverEmail, mailEnv, reportEmail } from "@/lib/reports/email";
+import { clientIp, fail, parseBody, withinLimits } from "@/lib/http";
+import { perIp } from "@/lib/limits";
+import { deliverEmail, reportEmail } from "@/lib/reports/email";
 import { LeadSchema, MAX_LEAD_BYTES } from "@/lib/reports/schema";
 import { getPublicLines, markLeadEmail, saveLead } from "@/lib/reports/store";
 import { reportUrl } from "@/lib/site";
@@ -17,23 +17,19 @@ export async function POST(request: Request) {
   const db = getDb();
   if (!db) return fail(503, "saving_unavailable");
 
-  const body = await readJson(request, MAX_LEAD_BYTES);
-  const input = LeadSchema.safeParse(body);
-  if (!input.success) return fail(400, "bad_input", { message: input.error.issues[0]?.message });
+  const body = await parseBody(request, LeadSchema, MAX_LEAD_BYTES);
+  if (!body.ok) return body.response;
   // Honeypot: people never see this field. Tell bots it worked so they don't adapt.
-  if ((body as { website?: unknown }).website) return Response.json({ emailed: true });
-  const lead = input.data;
+  if ((body.raw as { website?: unknown }).website) return Response.json({ emailed: true });
+  const lead = body.data;
 
   try {
-    const who = clientIp(request.headers);
-    const allowed = await takeHits(db, [
-      { name: "lead:ip", who, max: 3, windowSeconds: 60 },
-      { name: "lead:ip", who, max: 20, windowSeconds: 86_400 },
+    const allowed = await withinLimits(db, [
+      ...perIp("lead:ip", clientIp(request.headers), 3, 20),
       // Stops someone using the form to flood another person's inbox.
       { name: "lead:email", who: lead.email, max: 3, windowSeconds: 86_400 },
     ]);
     if (!allowed) return fail(429, "rate_limited");
-    await purgeOldHits(db);
 
     const lines = await getPublicLines(db, lead.reportId);
     const leadId = lines && (await saveLead(db, lead));
@@ -42,9 +38,12 @@ export async function POST(request: Request) {
     const emailed = await deliverEmail(
       lead.email,
       reportEmail(lead.kind, buildReport(lines), reportUrl(lead.reportId)),
-      mailEnv(),
     );
-    await markLeadEmail(db, leadId, emailed ? "sent" : "failed");
+    after(() =>
+      markLeadEmail(db, leadId, emailed ? "sent" : "failed").catch((error) =>
+        console.error("Could not record the email status:", error),
+      ),
+    );
     return Response.json({ emailed });
   } catch (error) {
     console.error("Could not save a lead:", error);

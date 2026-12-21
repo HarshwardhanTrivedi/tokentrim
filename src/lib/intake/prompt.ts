@@ -1,5 +1,6 @@
 import { PROVIDER_LABEL } from "../labels";
 import { MODELS } from "../pricing/catalog";
+import { LIMITS } from "../workload/schema";
 
 /**
  * The intake prompt. Kept in one place so PROMPTS.md can quote it exactly.
@@ -13,7 +14,7 @@ const modelList = MODELS.map(
 
 export const INTAKE_SYSTEM_PROMPT = `You turn a short, informal description of how a company uses LLM APIs into structured workload lines for a cost calculator.
 
-Each line is one distinct use (for example "support chatbot" or "nightly ticket tagging"). Return at most 10 lines.
+Each line is one distinct use (for example "support chatbot" or "nightly ticket tagging"). Return at most ${LIMITS.maxLines} lines.
 
 Fields for each line:
 - label: a short name for the use, in the user's words where possible.

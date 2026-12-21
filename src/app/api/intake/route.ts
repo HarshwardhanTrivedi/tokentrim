@@ -1,5 +1,6 @@
+import { after } from "next/server";
 import { getDb } from "@/lib/db";
-import { fail, readJson } from "@/lib/http";
+import { clientIp, fail, parseBody, withinLimits } from "@/lib/http";
 import {
   callIntakeModel,
   INTAKE_MAX_OUTPUT_TOKENS,
@@ -8,10 +9,11 @@ import {
   intakeModel,
   intakeRates,
 } from "@/lib/intake/client";
-import { clientIp, costUsd, RateLimiter, SpendLedger, worstCaseCostUsd } from "@/lib/intake/guard";
+import { costUsd, RateLimiter, SpendLedger, worstCaseCostUsd } from "@/lib/intake/guard";
 import { interpretIntake } from "@/lib/intake/interpret";
-import { IntakeRequestSchema, MAX_INTAKE_CHARS } from "@/lib/intake/schema";
-import { reserveSpend, settleSpend, takeHits } from "@/lib/limits";
+import { MAX_INTAKE_BYTES } from "@/lib/intake/limits";
+import { IntakeRequestSchema } from "@/lib/intake/schema";
+import { perIp, reserveSpend, settleSpend } from "@/lib/limits";
 
 /**
  * POST /api/intake  { text }  ->  { drafts, inferred, invalid, note, truncated }
@@ -41,16 +43,14 @@ async function admit(who: string, reserved: number) {
   const db = getDb();
   const now = Date.now();
   if (!db) {
-    if (!limiter.take(who).allowed) return { refusal: fail(429, "rate_limited") };
+    if (!limiter.take(who)) return { refusal: fail(429, "rate_limited") };
     if (!ledger.reserve(reserved)) return { refusal: fail(503, "ai_paused_today") };
     return { settle: async (actual: number) => ledger.settle(reserved, actual) };
   }
   try {
-    const allowed = await takeHits(db, [
-      { name: "intake:ip", who, max: PER_MINUTE, windowSeconds: 60 },
-      { name: "intake:ip", who, max: PER_DAY, windowSeconds: 86_400 },
-    ]);
-    if (!allowed) return { refusal: fail(429, "rate_limited") };
+    if (!(await withinLimits(db, perIp("intake:ip", who, PER_MINUTE, PER_DAY)))) {
+      return { refusal: fail(429, "rate_limited") };
+    }
     if (!(await reserveSpend(db, reserved, dailyCap, now))) {
       return { refusal: fail(503, "ai_paused_today") };
     }
@@ -71,11 +71,8 @@ export async function POST(request: Request) {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return fail(503, "ai_unavailable");
 
-  const maxBytes = MAX_INTAKE_CHARS * 4 + 100;
-  if (Number(request.headers.get("content-length") ?? 0) > maxBytes) return fail(413, "too_long");
-  const body = await readJson(request, maxBytes);
-  const input = IntakeRequestSchema.safeParse(body);
-  if (!input.success) return fail(400, "bad_input", { message: input.error.issues[0]?.message });
+  const input = await parseBody(request, IntakeRequestSchema, MAX_INTAKE_BYTES);
+  if (!input.ok) return input.response;
 
   const rates = intakeRates(intakeModel());
   const reserved = worstCaseCostUsd(
@@ -103,6 +100,7 @@ export async function POST(request: Request) {
     if (error.reason === "daily_limit") return fail(503, "ai_paused_today");
     return error.reason === "timeout" ? fail(504, "ai_timeout") : fail(502, "ai_error");
   } finally {
-    await admission.settle(actual);
+    // Settling only corrects the day's total, so it can wait until the visitor has the answer.
+    after(() => admission.settle(actual));
   }
 }

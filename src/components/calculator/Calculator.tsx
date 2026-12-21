@@ -1,11 +1,12 @@
 "use client";
 
-import { type ComponentType, useEffect, useRef, useState } from "react";
+import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildReport, type Report } from "@/lib/engine/optimize";
 import type { WorkloadLine } from "@/lib/types";
 import { blankDraft, type DraftField, draftToLine, type FieldErrors } from "@/lib/workload/draft";
 import { LIMITS } from "@/lib/workload/schema";
 import { useWorkloadDrafts } from "@/lib/workload/store";
+import { eyebrow, primaryButton, secondaryButton } from "../ui";
 import { type IntakeApplied, IntakePanel } from "./IntakePanel";
 import { LineEditor } from "./LineEditor";
 import type { OwnerReportProps } from "./OwnerReport";
@@ -38,21 +39,28 @@ export function Calculator() {
     reportRef.current?.querySelector<HTMLElement>("#report-heading")?.focus({ preventScroll: true });
   }, [calculated]);
 
-  const results = drafts.map(draftToLine);
-  const errorsById: Record<string, FieldErrors> = {};
-  results.forEach((r, i) => {
-    if (!r.ok) errorsById[drafts[i].id] = r.errors;
-  });
-  const errorCount = Object.values(errorsById).reduce((n, e) => n + Object.keys(e).length, 0);
-  const inputsKey = JSON.stringify(drafts);
+  const { results, errorsById, errorCount, inputsKey } = useMemo(() => {
+    const results = drafts.map(draftToLine);
+    const errorsById: Record<string, FieldErrors> = {};
+    let errorCount = 0;
+    results.forEach((r, i) => {
+      if (r.ok) return;
+      errorsById[drafts[i].id] = r.errors;
+      errorCount += Object.keys(r.errors).length;
+    });
+    return { results, errorsById, errorCount, inputsKey: JSON.stringify(drafts) };
+  }, [drafts]);
 
-  const setField = (id: string, field: DraftField, value: string) => {
-    updateDrafts((current) => current.map((d) => (d.id === id ? { ...d, [field]: value } : d)));
-    // Once the user touches a guessed value, it is theirs.
-    if (inferred[id]?.includes(field)) {
-      setInferred((m) => ({ ...m, [id]: m[id].filter((f) => f !== field) }));
-    }
-  };
+  const setField = useCallback(
+    (id: string, field: DraftField, value: string) => {
+      updateDrafts((current) => current.map((d) => (d.id === id ? { ...d, [field]: value } : d)));
+      // Once the user touches a guessed value, it is theirs. Returning the same map skips a render.
+      setInferred((m) =>
+        m[id]?.includes(field) ? { ...m, [id]: m[id].filter((f) => f !== field) } : m,
+      );
+    },
+    [updateDrafts],
+  );
 
   const applyIntake = (result: IntakeApplied) => {
     updateDrafts(() => result.drafts);
@@ -71,7 +79,10 @@ export function Calculator() {
         : [...current, blankDraft(crypto.randomUUID(), current.at(-1)?.modelId)],
     );
 
-  const removeLine = (id: string) => updateDrafts((current) => current.filter((d) => d.id !== id));
+  const removeLine = useCallback(
+    (id: string) => updateDrafts((current) => current.filter((d) => d.id !== id)),
+    [updateDrafts],
+  );
 
   const calculate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,7 +114,7 @@ export function Calculator() {
         aria-labelledby="workload-heading"
       >
         <div>
-          <p className="text-xs font-semibold tracking-wider text-stone-500 uppercase">Step 2</p>
+          <p className={`${eyebrow} text-xs`}>Step 2</p>
           <h2 id="workload-heading" className="mt-1 text-xl font-semibold text-stone-950">
             Check your workloads
           </h2>
@@ -119,8 +130,8 @@ export function Calculator() {
             errors={showErrors ? errorsById[draft.id] : undefined}
             inferred={inferred[draft.id]}
             canRemove={drafts.length > 1}
-            onChange={(field, value) => setField(draft.id, field, value)}
-            onRemove={() => removeLine(draft.id)}
+            onChange={setField}
+            onRemove={removeLine}
           />
         ))}
 
@@ -129,13 +140,13 @@ export function Calculator() {
             type="button"
             onClick={addLine}
             disabled={drafts.length >= LIMITS.maxLines}
-            className="rounded-full border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className={secondaryButton}
           >
             + Add another workload
           </button>
           <button
             type="submit"
-            className="rounded-full bg-emerald-700 px-7 py-3 text-base font-semibold text-white shadow-sm shadow-emerald-900/20 transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            className={`${primaryButton} px-7 py-3 text-base`}
           >
             Calculate my savings
           </button>

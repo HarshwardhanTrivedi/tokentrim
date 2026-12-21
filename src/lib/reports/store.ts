@@ -1,22 +1,14 @@
 import { randomBytes } from "node:crypto";
+import type { Db } from "../db";
 import { buildReport } from "../engine/optimize";
 import type { WorkloadLine } from "../types";
 import { WorkloadSchema } from "../workload/schema";
 import type { Lead } from "./schema";
 
-/** The one database call the app needs. Tests pass an in-process Postgres with the same shape. */
-export interface Db {
-  query(text: string, params: (string | number | null)[]): Promise<Record<string, unknown>[]>;
-}
-
-/** 72 random bits: short enough to share, far too many to guess. */
-export function newReportId(): string {
-  return randomBytes(9).toString("base64url");
-}
-
 /** Saves the inputs. Savings are worked out here, never taken from the browser. */
 export async function saveReport(db: Db, lines: WorkloadLine[]): Promise<string> {
-  const id = newReportId();
+  // 72 random bits: short enough to share, far too many to guess.
+  const id = randomBytes(9).toString("base64url");
   const report = buildReport(lines);
   await db.query(
     `insert into reports (id, workload, current_monthly, saving_monthly)
@@ -30,7 +22,7 @@ export async function saveReport(db: Db, lines: WorkloadLine[]): Promise<string>
  * Line names are free text, so they can hold a customer or company name. The public version
  * replaces them; models, volumes and savings stay.
  */
-export function toPublicLines(lines: WorkloadLine[]): WorkloadLine[] {
+function toPublicLines(lines: WorkloadLine[]): WorkloadLine[] {
   return lines.map((line, i) => ({ ...line, id: `line-${i + 1}`, label: `Workload ${i + 1}` }));
 }
 

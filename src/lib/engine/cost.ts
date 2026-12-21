@@ -14,24 +14,13 @@ export interface CostOptions {
   batchableShare: number;
 }
 
-export const NO_LEVERS: CostOptions = { cacheablePrefixShare: 0, batchableShare: 0 };
+const NO_LEVERS: CostOptions = { cacheablePrefixShare: 0, batchableShare: 0 };
 
 const PER_MILLION = 1_000_000;
 
 export function priceBandFor(model: ModelPricing, avgInputTokens: number): PriceBand {
   const lc = model.longContext;
   return lc && avgInputTokens > lc.thresholdTokens ? lc : model.standard;
-}
-
-/** Can this model cache this prefix at all? */
-export function cachingApplies(
-  model: ModelPricing,
-  avgInputTokens: number,
-  cacheablePrefixShare: number,
-): boolean {
-  const band = priceBandFor(model, avgInputTokens);
-  const prefixTokens = avgInputTokens * cacheablePrefixShare;
-  return band.cacheReadPerM !== null && prefixTokens >= MIN_CACHEABLE_PREFIX_TOKENS;
 }
 
 /** Cost of one request's tokens at list prices, with an optional cached share of input. */
@@ -58,9 +47,11 @@ export function monthlyCost(
 ): number {
   if (slice.requestsPerMonth <= 0) return 0;
   const band = priceBandFor(model, slice.avgInputTokens);
-  const cachedShare = cachingApplies(model, slice.avgInputTokens, options.cacheablePrefixShare)
-    ? options.cacheablePrefixShare
-    : 0;
+  // Caching only counts when the model has a cached price and the prefix is long enough to cache.
+  const canCache =
+    band.cacheReadPerM !== null &&
+    slice.avgInputTokens * options.cacheablePrefixShare >= MIN_CACHEABLE_PREFIX_TOKENS;
+  const cachedShare = canCache ? options.cacheablePrefixShare : 0;
 
   const perRequest = costPerRequest(band, slice, cachedShare);
   const batchShare = model.batchMultiplier === null ? 0 : options.batchableShare;

@@ -9,10 +9,32 @@
   color-scheme: light;
 }
 
-/* The receipt's torn bottom edge: a row of small triangles cut out of the paper. */
-.receipt {
-  --tooth: 10px;
+/* A torn paper edge: a row of small triangles cut out of the bottom. The receipt uses it, and so
+   does the hero, which tears off into the page. .torn-up is the same edge flipped, for the footer. */
+.receipt,
+.torn,
+.torn-up {
   mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--tooth) 100%;
+}
+.receipt { --tooth: 10px; }
+.torn,
+.torn-up {
+  --tooth: 18px;
+  height: calc(var(--tooth) / 2);
+}
+.torn-up { scale: 1 -1; }
+
+/* A coupon: round notches bitten out of both sides. */
+.coupon {
+  mask:
+    radial-gradient(circle 16px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 16px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+}
+
+/* A soft round glow in --glow. A gradient rather than a blur filter: same look, far cheaper to paint. */
+.glow {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--glow), transparent);
 }
 
 /* A line drawn through the old price. */
@@ -34,87 +56,6 @@
   mask-image: radial-gradient(ellipse at 50% 30%, #000 30%, transparent 75%);
 }
 
-.ticker-track {
-  animation: ticker 60s linear infinite;
-}
-.ticker:hover .ticker-track {
-  animation-play-state: paused;
-}
-
-@keyframes ticker {
-  to { transform: translateX(-50%); }
-}
-@keyframes print {
-  from { transform: translateY(-101%); }
-}
-@keyframes rise {
-  from { opacity: 0; transform: translateY(6px); }
-}
-@keyframes draw {
-  from { transform: scaleX(0); }
-}
-@keyframes snip {
-  0% { transform: translateX(0); opacity: 1; }
-  90% { opacity: 1; }
-  100% { transform: translateX(100%); opacity: 0; }
-}
-/* Printed left to right, like a till. Only clip and scale, never transparency, so the text
-   always has full contrast. */
-@keyframes type {
-  from { clip-path: inset(0 100% 0 0); }
-}
-@keyframes pop {
-  0% { transform: scale(0); }
-  60% { transform: scale(1.06); }
-}
-@keyframes drift {
-  50% { transform: translate(4%, 6%) scale(1.1); }
-}
-@keyframes underline {
-  from { stroke-dashoffset: 1; }
-}
-@keyframes glow {
-  0%, 100% { text-shadow: 0 0 0 transparent; }
-  40% { text-shadow: 0 0 24px rgb(110 231 183 / 0.6); }
-}
-
-/* Motion only for people who haven't asked their device for less. Without it, everything is
-   simply shown in its final state. */
-@media (prefers-reduced-motion: no-preference) {
-  .receipt-print { animation: print 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s both; }
-  .receipt-item { animation: type 0.5s steps(14, end) var(--d) both; }
-  .receipt-pop { animation: pop 0.5s ease-out var(--d) both; }
-  .strike::after { animation: draw 0.35s ease-out var(--d) both; }
-  .snip { animation: snip 0.8s ease-in-out var(--d) both; }
-  .aurora { animation: drift 14s ease-in-out infinite; }
-  .report-rise { animation: rise 0.5s ease-out var(--d, 0ms) both; }
-  .saving-glow { animation: glow 1.6s ease-out 0.5s; }
-  .underline-draw path { stroke-dasharray: 1; animation: underline 0.9s ease-out 0.5s both; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ticker-track { animation: none; }
-  .snip { display: none; }
-}
-
-/* A torn paper edge: a strip of teeth. The hero tears off into the page; the footer tears in. */
-.torn {
-  --tooth: 18px;
-  height: calc(var(--tooth) / 2);
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--tooth) 100%;
-}
-.torn-up {
-  --tooth: 18px;
-  height: calc(var(--tooth) / 2);
-  mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--tooth) 100%;
-}
-
-/* A coupon: round notches bitten out of both sides. */
-.coupon {
-  mask:
-    radial-gradient(circle 16px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
-    radial-gradient(circle 16px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
-}
-
 /* A border that slowly turns, round the plain-English box. */
 @property --angle {
   syntax: "<angle>";
@@ -128,56 +69,18 @@
     conic-gradient(from var(--angle), #a7f3d0, #10b981, #5eead4, #a7f3d0 50%, #34d399, #a7f3d0) border-box;
 }
 
-/* The final, still state of each picture. Animations below only lead up to it. */
-.cut-scissors { left: 100%; }
-.cache-row { background: #6ee7b7; }
+/* The caching picture: grey bars that light up green (an overlay fading in, which is cheap to animate). */
+.cache-row { background: #e7e5e4; }
+.cache-row::after {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #6ee7b7;
+}
+
+/* The routing picture's dots, resting at the ends of their paths. */
 .route-dot { offset-distance: 100%; offset-rotate: 0deg; }
-
-@keyframes slide { from { left: 0%; } }
-@keyframes reveal { from { translate: 0 48px; scale: 0.97; } }
-@keyframes route { from { offset-distance: 0%; } }
-@keyframes cache {
-  0%, 15% { background: #e7e5e4; }
-  40%, 100% { background: #6ee7b7; }
-}
-@keyframes twinkle { 50% { opacity: 0.2; } }
-@keyframes turn-border { to { --angle: 360deg; } }
-
-@media (prefers-reduced-motion: no-preference) {
-  .glow-border { animation: turn-border 6s linear infinite; }
-  .route-dot { animation: route 2.4s ease-in-out infinite; }
-  .cache-row { animation: cache 3s ease-out infinite; }
-  .twinkle { animation: twinkle 2.4s ease-in-out infinite; }
-
-  /* Driven by scrolling, where the browser supports it. Elsewhere it's all just shown. */
-  @supports (animation-timeline: view()) {
-    .cut-track { view-timeline-name: --cut; }
-    .cut-line {
-      animation: draw linear both;
-      animation-timeline: --cut;
-      animation-range: entry 40% cover 55%;
-    }
-    .cut-scissors {
-      animation: slide linear both;
-      animation-timeline: --cut;
-      animation-range: entry 40% cover 55%;
-    }
-    .reveal {
-      animation: reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 70%;
-    }
-    .bar-shrink {
-      transform-origin: left;
-      animation: draw linear both;
-      animation-timeline: view();
-      animation-range: entry 30% cover 45%;
-    }
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .twinkle { opacity: 0.6; }
-}
 
 /* The footer's giant name: outlined letters that fade into the glow. */
 .wordmark {
@@ -188,10 +91,84 @@
   background-clip: text;
 }
 
-/* A highlighter stroke behind a few words of a heading. */
-.marker {
-  background: linear-gradient(transparent 60%, #a7f3d0 60%, #a7f3d0 92%, transparent 92%);
-  padding-inline: 0.1em;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
+.ticker-track { animation: ticker 60s linear infinite; }
+.ticker:hover .ticker-track { animation-play-state: paused; }
+
+@keyframes ticker { to { transform: translateX(-50%); } }
+@keyframes print { from { transform: translateY(-101%); } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes draw { from { transform: scaleX(0); } }
+@keyframes snip {
+  0% { transform: translateX(0); opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+/* Printed left to right, like a till. Only clip and scale, never transparency, so the text
+   always has full contrast. */
+@keyframes type { from { clip-path: inset(0 100% 0 0); } }
+@keyframes pop {
+  0% { transform: scale(0); }
+  60% { transform: scale(1.06); }
+}
+@keyframes drift { 50% { transform: translate(4%, 6%) scale(1.1); } }
+@keyframes underline { from { stroke-dashoffset: 1; } }
+@keyframes glow {
+  0%, 100% { text-shadow: 0 0 0 transparent; }
+  40% { text-shadow: 0 0 24px rgb(110 231 183 / 0.6); }
+}
+@keyframes slide { from { translate: -100% 0; } }
+@keyframes reveal { from { translate: 0 48px; scale: 0.97; } }
+@keyframes route { from { offset-distance: 0%; } }
+@keyframes light-up {
+  0%, 15% { opacity: 0; }
+  40%, 100% { opacity: 1; }
+}
+@keyframes twinkle { 50% { opacity: 0.2; } }
+@keyframes turn-border { to { --angle: 360deg; } }
+
+/* Motion only for people who haven't asked their device for less. Without it, everything is
+   simply shown in its final state. */
+@media (prefers-reduced-motion: no-preference) {
+  .receipt-print { animation: print 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s both; }
+  .receipt-item { animation: type 0.5s steps(14, end) var(--d) both; }
+  .receipt-pop { animation: pop 0.5s ease-out var(--d) both; }
+  .strike::after { animation: draw 0.35s ease-out var(--d) both; }
+  .snip { animation: snip 0.8s ease-in-out var(--d) both; }
+  .aurora { animation: drift 14s ease-in-out infinite; }
+  .report-rise { animation: rise 0.5s ease-out var(--d, 0ms) both; }
+  .saving-glow { animation: glow 1.6s ease-out 0.5s; }
+  .underline-draw path { stroke-dasharray: 1; animation: underline 0.9s ease-out 0.5s both; }
+  .glow-border { animation: turn-border 6s linear infinite; }
+  .route-dot { animation: route 2.4s ease-in-out infinite; }
+  .cache-row::after { animation: light-up 3s ease-out infinite; animation-delay: inherit; }
+  .twinkle { animation: twinkle 2.4s ease-in-out infinite; }
+
+  /* Driven by scrolling, where the browser supports it. Elsewhere it's all just shown. */
+  @supports (animation-timeline: view()) {
+    .cut-track { view-timeline-name: --cut; }
+    /* The shorthand resets the timeline, so it has to come first. */
+    .cut-line { animation: draw linear both; }
+    .cut-scissors { animation: slide linear both; }
+    .cut-line,
+    .cut-scissors {
+      animation-timeline: --cut;
+      animation-range: entry 40% cover 55%;
+    }
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    .bar-draw {
+      transform-origin: left;
+      animation: draw linear both;
+      animation-timeline: view();
+      animation-range: entry 30% cover 45%;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { animation: none; }
+  .snip { display: none; }
+  .twinkle { opacity: 0.6; }
 }

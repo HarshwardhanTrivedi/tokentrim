@@ -1,8 +1,19 @@
-import type { CSSProperties, ReactNode } from "react";
-import { getModel } from "@/lib/pricing/catalog";
+import type { ReactNode } from "react";
+import { COMMITTED_DISCOUNT, EFFICIENT_THRESHOLD_USD } from "@/lib/engine/assumptions";
 import type { LineResult, ModelOption, Report } from "@/lib/engine/optimize";
-import { formatCount, formatUsd, LEVER_LABEL, QUALITY_LABEL, TASK_LABEL, TIER_LABEL } from "@/lib/labels";
+import {
+  formatCount,
+  formatPercent,
+  formatUsd,
+  LEVER_LABEL,
+  QUALITY_LABEL,
+  roundsToZero,
+  TASK_LABEL,
+  TIER_LABEL,
+} from "@/lib/labels";
+import { getModel } from "@/lib/pricing/catalog";
 import type { WorkloadLine } from "@/lib/types";
+import { card, delay as animationDelay, eyebrow } from "../ui";
 import { LeverChart } from "./LeverChart";
 
 interface ReportViewProps {
@@ -17,7 +28,7 @@ interface ReportViewProps {
 
 function Headline({ label, value, accent, delay = 0 }: { label: string; value: string; accent?: boolean; delay?: number }) {
   return (
-    <div className="report-rise relative bg-stone-950/0 p-5 sm:p-6" style={{ "--d": `${delay}ms` } as CSSProperties}>
+    <div className="report-rise relative p-5 sm:p-6" style={animationDelay(delay)}>
       <p className="text-sm text-stone-400">{label}</p>
       <p
         className={`mt-1 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl ${
@@ -36,7 +47,7 @@ function Verdict({ report, isPublic }: { report: Report; isPublic: boolean }) {
       <div className="rounded-2xl border border-stone-300 bg-stone-100 p-5">
         <p className="font-semibold text-stone-900">{isPublic ? "This setup" : "Your setup"} is already efficient.</p>
         <p className="mt-1 text-sm text-stone-700">
-          Switching models, caching and batching would save under $50 a month, so we won&apos;t
+          Switching models, caching and batching would save under ${EFFICIENT_THRESHOLD_USD} a month, so we won&apos;t
           pretend otherwise. Prices drop often, though: this is worth re-checking when they do.
         </p>
       </div>
@@ -73,7 +84,7 @@ function changeSummary(r: LineResult): string {
   const parts = [r.recommendedModelId === r.currentModelId ? `Keep ${current}` : `Switch to ${recommended}`];
   if (r.routing) {
     parts.push(
-      `route ${Math.round(r.routing.share * 100)}% to ${getModel(r.routing.targetModelId).displayName}`,
+      `route ${formatPercent(r.routing.share)} to ${getModel(r.routing.targetModelId).displayName}`,
     );
   }
   return parts.join(", ");
@@ -82,7 +93,7 @@ function changeSummary(r: LineResult): string {
 /** A deterministic one-liner on why you might pick this option over the cheapest. */
 function tradeOff(option: ModelOption, index: number, options: ModelOption[], r: LineResult): string {
   const cheapest = options[0];
-  const extra = formatUsd(option.monthlyCost - cheapest.monthlyCost);
+  const extra = option.monthlyCost - cheapest.monthlyCost;
   if (option.modelId === r.currentModelId) return "Your current model with caching and batch turned on.";
   const sameProvider = getModel(option.modelId).provider === getModel(r.currentModelId).provider;
   if (index === 0) {
@@ -90,7 +101,7 @@ function tradeOff(option: ModelOption, index: number, options: ModelOption[], r:
       ? "Cheapest model that meets your quality bar, from the provider you already use."
       : "Cheapest model that meets your quality bar.";
   }
-  const cost = option.monthlyCost - cheapest.monthlyCost < 0.005 ? "at the same price" : `for ${extra}/mo more`;
+  const cost = roundsToZero(extra) ? "at the same price" : `for ${formatUsd(extra)}/mo more`;
   if (option.tier < cheapest.tier) return `Rated a tier higher than the cheapest, ${cost}.`;
   if (option.tier > cheapest.tier) return `Rated a tier lower for this task, ${cost}; only worth it to avoid a provider.`;
   if (sameProvider) {
@@ -102,7 +113,7 @@ function tradeOff(option: ModelOption, index: number, options: ModelOption[], r:
 function LineCard({ r, line }: { r: LineResult; line: WorkloadLine }) {
   const appliedLevers = r.steps.filter((s) => s.applied);
   return (
-    <article className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
+    <article className={card}>
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-lg font-semibold text-stone-900">{r.label}</h3>
         <p className="text-sm text-stone-600">
@@ -191,12 +202,11 @@ export function ReportView({ report, lines, stale, audience = "owner", children 
   const isPublic = audience === "public";
   const Heading = isPublic ? "h1" : "h2";
   const Subheading = isPublic ? "h2" : "h3";
-  const byId = new Map(lines.map((l) => [l.id, l]));
   return (
     <section aria-labelledby="report-heading" className="flex flex-col gap-5">
       <div>
         {!isPublic && (
-          <p className="text-xs font-semibold tracking-wider text-emerald-800 uppercase">Step 3</p>
+          <p className={`${eyebrow} text-xs`}>Step 3</p>
         )}
         <Heading
           id="report-heading"
@@ -214,7 +224,7 @@ export function ReportView({ report, lines, stale, audience = "owner", children 
       )}
 
       <div className="relative isolate grid divide-y divide-white/10 overflow-hidden rounded-3xl bg-stone-950 shadow-lg shadow-stone-950/10 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <div aria-hidden className="pointer-events-none absolute -top-24 -right-16 -z-10 size-72 rounded-full bg-emerald-500/25 blur-3xl" />
+        <div aria-hidden className="glow pointer-events-none absolute -top-48 -right-40 -z-10 size-[30rem] [--glow:rgb(16_185_129/0.25)]" />
         <Headline label={isPublic ? "Spend today" : "You spend today"} value={`${formatUsd(report.currentMonthly)}/mo`} />
         <Headline label={isPublic ? "Could be" : "You could spend"} value={`${formatUsd(report.optimisedMonthly)}/mo`} delay={150} />
         <Headline label="Annual saving" value={formatUsd(report.savingAnnual)} accent delay={300} />
@@ -222,7 +232,7 @@ export function ReportView({ report, lines, stale, audience = "owner", children 
       {report.savingByLever.committed > 0 && (
         <p className="-mt-2 text-xs text-stone-600">
           Includes {formatUsd(report.savingByLever.committed)}/mo from Meterline&apos;s committed-capacity
-          discount, assumed to be a flat 20% off list price.
+          discount, assumed to be a flat {formatPercent(COMMITTED_DISCOUNT)} off list price.
         </p>
       )}
 
@@ -233,10 +243,10 @@ export function ReportView({ report, lines, stale, audience = "owner", children 
       {children}
 
       <Subheading className="mt-2 text-xl font-semibold text-stone-900">Line by line</Subheading>
-      {report.lines.map((r) => {
-        const line = byId.get(r.lineId);
-        return line ? <LineCard key={r.lineId} r={r} line={line} /> : null;
-      })}
+      {/* buildReport keeps the order of its input, so result i belongs to line i. */}
+      {report.lines.map((r, i) => (
+        <LineCard key={r.lineId} r={r} line={lines[i]} />
+      ))}
     </section>
   );
 }

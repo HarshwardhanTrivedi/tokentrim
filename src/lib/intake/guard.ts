@@ -6,7 +6,13 @@
  * versions in lib/limits.ts instead. Clock is injected so tests don't depend on real time.
  */
 
-export interface RateLimitConfig {
+import type { PriceBand } from "../types";
+import { utcDay } from "../limits";
+
+const MINUTE_MS = 60_000;
+const DAY_MS = 86_400_000;
+
+interface RateLimitConfig {
   perMinute: number;
   perDay: number;
 }
@@ -20,25 +26,19 @@ export class RateLimiter {
   ) {}
 
   /** Records a hit and says whether it is allowed. */
-  take(key: string): { allowed: boolean; retryAfterSeconds: number } {
+  take(key: string): boolean {
     const now = this.now();
-    const dayAgo = now - 86_400_000;
+    const dayAgo = now - DAY_MS;
     const recent = (this.hits.get(key) ?? []).filter((t) => t > dayAgo);
-    const lastMinute = recent.filter((t) => t > now - 60_000);
-
-    if (recent.length >= this.config.perDay) {
-      return { allowed: false, retryAfterSeconds: Math.ceil((recent[0] + 86_400_000 - now) / 1000) };
-    }
-    if (lastMinute.length >= this.config.perMinute) {
-      return { allowed: false, retryAfterSeconds: Math.ceil((lastMinute[0] + 60_000 - now) / 1000) };
-    }
+    const lastMinute = recent.filter((t) => t > now - MINUTE_MS).length;
+    if (recent.length >= this.config.perDay || lastMinute >= this.config.perMinute) return false;
     recent.push(now);
     this.hits.set(key, recent);
     // Drop idle keys now and then so the map can't grow without bound.
     if (this.hits.size > 10_000) {
       for (const [k, times] of this.hits) if (times.at(-1)! <= dayAgo) this.hits.delete(k);
     }
-    return { allowed: true, retryAfterSeconds: 0 };
+    return true;
   }
 }
 
@@ -57,7 +57,7 @@ export class SpendLedger {
   ) {}
 
   private roll() {
-    const today = new Date(this.now()).toISOString().slice(0, 10);
+    const today = utcDay(this.now());
     if (today !== this.day) {
       this.day = today;
       this.spent = 0;
@@ -84,10 +84,7 @@ export class SpendLedger {
 }
 
 /** USD per million tokens. */
-export interface TokenRates {
-  inputPerM: number;
-  outputPerM: number;
-}
+export type TokenRates = Pick<PriceBand, "inputPerM" | "outputPerM">;
 
 export function costUsd(rates: TokenRates, inputTokens: number, outputTokens: number): number {
   return (inputTokens * rates.inputPerM + outputTokens * rates.outputPerM) / 1e6;
@@ -96,11 +93,4 @@ export function costUsd(rates: TokenRates, inputTokens: number, outputTokens: nu
 /** Overestimates input tokens (3 characters per token) so the reservation is never too small. */
 export function worstCaseCostUsd(rates: TokenRates, promptChars: number, maxOutputTokens: number) {
   return costUsd(rates, Math.ceil(promptChars / 3), maxOutputTokens);
-}
-
-/** Reads the caller's IP from the proxy header Vercel sets. Falls back to one shared bucket. */
-export function clientIp(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for");
-  const first = forwarded?.split(",")[0]?.trim();
-  return first || headers.get("x-real-ip") || "unknown";
 }

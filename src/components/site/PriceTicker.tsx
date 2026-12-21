@@ -1,6 +1,5 @@
+import { formatPricePerM } from "@/lib/labels";
 import { MODELS } from "@/lib/pricing/catalog";
-
-const price = (n: number) => `$${n < 1 ? n.toFixed(2) : Number.isInteger(n) ? n : n.toFixed(2)}`;
 
 /**
  * A stock-ticker strip of every model's list price, straight from the catalogue.
@@ -10,9 +9,9 @@ export function PriceTicker() {
   const items = MODELS.map((m) => (
     <li key={m.id} className="flex shrink-0 items-center gap-2 px-6">
       <span className="font-medium text-stone-200">{m.displayName}</span>
-      <span className="font-mono text-emerald-300">{price(m.standard.inputPerM)}</span>
+      <span className="font-mono text-emerald-300">{formatPricePerM(m.standard.inputPerM)}</span>
       <span className="text-stone-400">in</span>
-      <span className="font-mono text-emerald-300">{price(m.standard.outputPerM)}</span>
+      <span className="font-mono text-emerald-300">{formatPricePerM(m.standard.outputPerM)}</span>
       <span className="text-stone-400">out</span>
     </li>
   ));

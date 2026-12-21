@@ -5,7 +5,8 @@ import { buildReport } from "../../engine/optimize";
 import { purgeOldHits, reserveSpend, settleSpend, takeHits } from "../../limits";
 import type { WorkloadLine } from "../../types";
 import { LeadSchema } from "../schema";
-import { type Db, getPublicLines, markLeadEmail, saveLead, saveReport } from "../store";
+import type { Db } from "../../db";
+import { getPublicLines, markLeadEmail, saveLead, saveReport } from "../store";
 
 // A real Postgres running in-process, created from the same schema file as production.
 const pg = new PGlite();

@@ -1,8 +1,14 @@
 import { monthlyCost } from "../engine/cost";
 import { getModel } from "../pricing/catalog";
-import { type DraftField, type DraftLine, draftToLine } from "../workload/draft";
+import {
+  countText,
+  type DraftField,
+  type DraftLine,
+  draftToLine,
+  percentText,
+} from "../workload/draft";
 import { LIMITS } from "../workload/schema";
-import { type IntakeField, type IntakeLine, type IntakeOutput, IntakeOutputSchema } from "./schema";
+import { type IntakeLine, IntakeOutputSchema } from "./schema";
 
 /**
  * Turns the intake model's answer into form drafts the user reviews before anything is
@@ -13,7 +19,7 @@ import { type IntakeField, type IntakeLine, type IntakeOutput, IntakeOutputSchem
  * the UI falls back to the manual form. A range failure keeps the line but flags the field.
  */
 
-export type IntakeResult =
+type IntakeResult =
   | {
       ok: true;
       drafts: DraftLine[];
@@ -26,10 +32,7 @@ export type IntakeResult =
     }
   | { ok: false; reason: "not_a_workload" | "invalid_output" };
 
-const toCount = (n: number) => Math.round(n).toLocaleString("en-US");
-const toPercent = (n: number) => String(Math.round(n * 10) / 10);
-
-const guessed = (line: IntakeLine, ...fields: IntakeField[]) =>
+const guessed = (line: IntakeLine, ...fields: DraftField[]) =>
   fields.every((field) => line.inferred.includes(field));
 
 const listCost = (line: IntakeLine) => monthlyCost(getModel(line.modelId), line);
@@ -75,22 +78,11 @@ export function interpretIntake(raw: unknown, makeId: (index: number) => string)
   const parsed = IntakeOutputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, reason: "invalid_output" };
 
-  const output: IntakeOutput = parsed.data;
+  // z.number() already rejects NaN and Infinity, so every number here is finite.
+  const output = parsed.data;
   if (output.status === "not_a_workload" || output.lines.length === 0) {
     return { ok: false, reason: "not_a_workload" };
   }
-
-  const numbersOk = output.lines.every((line) =>
-    [
-      line.requestsPerMonth,
-      line.avgInputTokens,
-      line.avgOutputTokens,
-      line.cacheablePrefixPercent,
-      line.batchablePercent,
-      line.statedMonthlySpendUsd,
-    ].every((n) => Number.isFinite(n)),
-  );
-  if (!numbersOk || !Number.isFinite(output.sharedMonthlySpendUsd)) return { ok: false, reason: "invalid_output" };
 
   const read = output.lines.slice(0, LIMITS.maxLines);
   const kept = applySpend(read, output.sharedMonthlySpendUsd);
@@ -104,13 +96,13 @@ export function interpretIntake(raw: unknown, makeId: (index: number) => string)
       id: makeId(i),
       label: line.label.trim().slice(0, LIMITS.maxLabelLength),
       modelId: line.modelId,
-      requestsPerMonth: toCount(line.requestsPerMonth),
-      avgInputTokens: toCount(line.avgInputTokens),
-      avgOutputTokens: toCount(line.avgOutputTokens),
+      requestsPerMonth: countText(line.requestsPerMonth),
+      avgInputTokens: countText(line.avgInputTokens),
+      avgOutputTokens: countText(line.avgOutputTokens),
       taskType: line.taskType,
       quality: line.quality,
-      cacheablePrefixPercent: toPercent(line.cacheablePrefixPercent),
-      batchablePercent: toPercent(line.batchablePercent),
+      cacheablePrefixPercent: percentText(line.cacheablePrefixPercent),
+      batchablePercent: percentText(line.batchablePercent),
     };
     drafts.push(draft);
     inferred[draft.id] = [...new Set(line.inferred)];

@@ -1,6 +1,8 @@
 import nodemailer from "nodemailer";
+import { EFFICIENT_THRESHOLD_USD } from "../engine/assumptions";
 import type { Report } from "../engine/optimize";
 import { formatUsd } from "../labels";
+import { SITE_NAME } from "../site";
 import type { Lead } from "./schema";
 
 interface Message {
@@ -16,7 +18,7 @@ interface Message {
 export function reportEmail(kind: Lead["kind"], report: Report, url: string): Message {
   const efficient = report.verdict === "already-efficient";
   const lead = efficient
-    ? "Your LLM setup is already efficient: we found less than $50 a month to save."
+    ? `Your LLM setup is already efficient: we found less than $${EFFICIENT_THRESHOLD_USD} a month to save.`
     : `You spend about ${formatUsd(report.currentMonthly)} a month on LLM APIs and could spend ${formatUsd(report.optimisedMonthly)}. That is ${formatUsd(report.savingAnnual)} a year.`;
   const next =
     kind === "price-alert"
@@ -24,7 +26,7 @@ export function reportEmail(kind: Lead["kind"], report: Report, url: string): Me
       : report.verdict === "high-savings"
         ? "At this volume Meterline can capture these savings for you, and will follow up at this address."
         : "The report lists the change to make for each workload.";
-  const why = "You got this because this address was entered on TokenTrim. If that wasn't you, ignore it.";
+  const why = `You got this because this address was entered on ${SITE_NAME}. If that wasn't you, ignore it.`;
   return {
     subject: efficient
       ? "Your LLM cost report: already efficient"
@@ -38,7 +40,7 @@ export function reportEmail(kind: Lead["kind"], report: Report, url: string): Me
   };
 }
 
-export interface MailEnv {
+interface MailEnv {
   gmailUser?: string;
   gmailAppPassword?: string;
   resendApiKey?: string;
@@ -65,7 +67,7 @@ type Transport = Pick<ReturnType<typeof nodemailer.createTransport>, "sendMail">
 export async function deliverEmail(
   to: string,
   message: Message,
-  env: MailEnv,
+  env: MailEnv = mailEnv(),
   deps: { transport?: (user: string, pass: string) => Transport; fetcher?: typeof fetch } = {},
 ): Promise<boolean> {
   if (!env.gmailUser || !env.gmailAppPassword) {
@@ -82,7 +84,7 @@ export async function deliverEmail(
       }));
   try {
     await transport(env.gmailUser, env.gmailAppPassword).sendMail({
-      from: { name: "TokenTrim", address: env.gmailUser },
+      from: { name: SITE_NAME, address: env.gmailUser },
       to,
       ...message,
     });
@@ -107,7 +109,7 @@ export async function sendEmail(
       method: "POST",
       headers: { Authorization: `Bearer ${env.apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: env.from || "TokenTrim <onboarding@resend.dev>",
+        from: env.from || `${SITE_NAME} <onboarding@resend.dev>`,
         to: [to],
         ...message,
       }),

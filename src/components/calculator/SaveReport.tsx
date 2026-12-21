@@ -3,8 +3,11 @@
 import { useId, useRef, useState } from "react";
 import type { Report } from "@/lib/engine/optimize";
 import { formatUsd } from "@/lib/labels";
-import { SPEND_BANDS } from "@/lib/reports/schema";
+import { LEAD_LIMITS, SPEND_BANDS } from "@/lib/reports/schema";
+import { SITE_NAME } from "@/lib/site";
 import type { WorkloadLine } from "@/lib/types";
+import { card, inputClass, primaryButton, secondaryButton } from "../ui";
+import { messageOf, postJson } from "./postJson";
 
 /**
  * Everything that leaves the browser: a public link, and the report by email. The report is
@@ -13,32 +16,12 @@ import type { WorkloadLine } from "@/lib/types";
 
 const ERROR_TEXT: Record<string, string> = {
   saving_unavailable: "Saving is switched off right now. Your report above still works.",
-  rate_limited: "That's a lot of tries in a short time. Wait a minute and try again.",
 };
 const FALLBACK_ERROR = "That didn't work. Check your connection and try again.";
 
-class RequestError extends Error {}
+const post = <T,>(path: string, body: unknown) => postJson<T>(path, body, ERROR_TEXT, FALLBACK_ERROR);
 
-async function post<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  }).catch(() => null);
-  const data = await res?.json().catch(() => null);
-  if (!res?.ok || !data) {
-    throw new RequestError(data?.message ?? ERROR_TEXT[data?.error] ?? FALLBACK_ERROR);
-  }
-  return data as T;
-}
-
-const messageOf = (e: unknown) => (e instanceof RequestError ? e.message : FALLBACK_ERROR);
-
-const inputClass =
-  "w-full rounded-lg border border-stone-400 bg-white px-3 py-2 text-base text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700";
 const labelClass = "mb-1 block text-sm font-medium text-stone-800";
-const secondaryButton =
-  "rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-50 disabled:opacity-50";
 
 interface Saved {
   id: string;
@@ -70,7 +53,7 @@ export function SaveReport({ report, lines }: { report: Report; lines: WorkloadL
     try {
       setLink((await save()).url);
     } catch (e) {
-      setLinkError(messageOf(e));
+      setLinkError(messageOf(e, FALLBACK_ERROR));
     } finally {
       setBusy(null);
     }
@@ -102,20 +85,20 @@ export function SaveReport({ report, lines }: { report: Report; lines: WorkloadL
       setLink(saved.url);
       setSentTo({ email: form.email, emailed });
     } catch (err) {
-      setEmailError(messageOf(err));
+      setEmailError(messageOf(err, FALLBACK_ERROR));
     } finally {
       setBusy(null);
     }
   };
 
   const shareText = efficient
-    ? "I checked our LLM setup on TokenTrim and it's already efficient. What about yours?"
+    ? `I checked our LLM setup on ${SITE_NAME} and it's already efficient. What about yours?`
     : `We could cut our LLM API bill by ${formatUsd(report.savingAnnual)} a year. Here's the breakdown:`;
   const encodedLink = encodeURIComponent(link);
 
   return (
     <div id="save-report" className="relative grid scroll-mt-20 gap-5 lg:grid-cols-2">
-      <section className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
+      <section className={card}>
         <h3 className="text-lg font-semibold text-stone-900">
           {efficient ? "Tell me when prices drop for my stack" : "Email me this report"}
         </h3>
@@ -136,7 +119,7 @@ export function SaveReport({ report, lines }: { report: Report; lines: WorkloadL
                 name="email"
                 type="email"
                 required
-                maxLength={254}
+                maxLength={LEAD_LIMITS.email}
                 autoComplete="email"
                 className={inputClass}
               />
@@ -148,7 +131,7 @@ export function SaveReport({ report, lines }: { report: Report; lines: WorkloadL
               <input
                 id={`${fieldId}-company`}
                 name="company"
-                maxLength={100}
+                maxLength={LEAD_LIMITS.text}
                 autoComplete="organization"
                 className={inputClass}
               />
@@ -160,7 +143,7 @@ export function SaveReport({ report, lines }: { report: Report; lines: WorkloadL
               <input
                 id={`${fieldId}-role`}
                 name="role"
-                maxLength={100}
+                maxLength={LEAD_LIMITS.text}
                 autoComplete="organization-title"
                 className={inputClass}
               />
@@ -186,7 +169,7 @@ export function SaveReport({ report, lines }: { report: Report; lines: WorkloadL
               <button
                 type="submit"
                 disabled={busy !== null}
-                className="w-full rounded-lg bg-emerald-700 px-5 py-3 font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-60"
+                className={`${primaryButton} w-full py-3 text-base`}
               >
                 {busy === "email"
                   ? "Sending…"
@@ -205,7 +188,7 @@ export function SaveReport({ report, lines }: { report: Report; lines: WorkloadL
         )}
       </section>
 
-      <section className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
+      <section className={card}>
         <h3 className="text-lg font-semibold text-stone-900">Share it with your team</h3>
         <p className="mt-1 text-sm text-stone-700">
           Anyone with the link sees the models, volumes and savings. Your email, company and the

@@ -1,9 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
+import { INTAKE_TOO_LONG, INTAKE_TOO_SHORT, MAX_INTAKE_CHARS, MIN_INTAKE_CHARS } from "@/lib/intake/limits";
+import { getModel, hasModel } from "@/lib/pricing/catalog";
 import type { DraftField, DraftLine } from "@/lib/workload/draft";
-import { MAX_INTAKE_CHARS, MIN_INTAKE_CHARS } from "@/lib/intake/schema";
-import { MODELS } from "@/lib/pricing/catalog";
+import { LIMITS } from "@/lib/workload/schema";
+import { eyebrow, inputClass, primaryButton, secondaryButton } from "../ui";
+import { messageOf, postJson } from "./postJson";
 
 /**
  * Plain-English intake. The visitor describes their usage, the server turns it into draft
@@ -31,7 +34,7 @@ const ERROR_TEXT: Record<string, string> = {
   rate_limited: "That's a lot of tries in a short time. Wait a minute, or use the form below.",
   not_a_workload:
     "That doesn't read like LLM API usage. Try naming the model, what it does and roughly how many calls you make.",
-  too_long: `Please keep it under ${MAX_INTAKE_CHARS} characters.`,
+  too_long: INTAKE_TOO_LONG,
 };
 const FALLBACK_ERROR = "I couldn't read that one. Try rewording it, or fill in the form below.";
 
@@ -39,7 +42,15 @@ const EXAMPLE =
   "We run a support chatbot on GPT-6.3 Astra, about 40k conversations a month with a long system prompt. " +
   "We also tag every incoming ticket with Claude Sonnet 5.5, roughly 200,000 a month, and that can run overnight.";
 
-const modelName = (id: string) => MODELS.find((m) => m.id === id)?.displayName ?? id;
+const modelName = (id: string) => (hasModel(id) ? getModel(id).displayName : id);
+
+interface IntakeReply {
+  drafts: DraftLine[];
+  inferred: Record<string, DraftField[]>;
+  invalid?: Record<string, unknown>;
+  note: string;
+  truncated: boolean;
+}
 
 export function IntakePanel({ onApply }: { onApply: (result: IntakeApplied) => void }) {
   const textId = useId();
@@ -51,23 +62,14 @@ export function IntakePanel({ onApply }: { onApply: (result: IntakeApplied) => v
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (text.trim().length < MIN_INTAKE_CHARS) {
-      setError("Describe your usage in a sentence or two first.");
+      setError(INTAKE_TOO_SHORT);
       return;
     }
     setBusy(true);
     setError("");
     setReview(null);
     try {
-      const res = await fetch("/api/intake", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.message ?? ERROR_TEXT[data.error] ?? FALLBACK_ERROR);
-        return;
-      }
+      const data = await postJson<IntakeReply>("/api/intake", { text }, ERROR_TEXT, FALLBACK_ERROR);
       setReview({
         drafts: data.drafts,
         inferred: data.inferred,
@@ -75,8 +77,8 @@ export function IntakePanel({ onApply }: { onApply: (result: IntakeApplied) => v
         note: data.note,
         truncated: data.truncated,
       });
-    } catch {
-      setError(FALLBACK_ERROR);
+    } catch (e) {
+      setError(messageOf(e, FALLBACK_ERROR));
     } finally {
       setBusy(false);
     }
@@ -91,7 +93,7 @@ export function IntakePanel({ onApply }: { onApply: (result: IntakeApplied) => v
       aria-labelledby={`${textId}-heading`}
       className="glow-border rounded-3xl p-5 shadow-[0_12px_40px_-16px_rgba(16,185,129,0.45)] sm:p-7"
     >
-      <p className="text-xs font-semibold tracking-wider text-emerald-800 uppercase">Step 1 · optional</p>
+      <p className={`${eyebrow} text-xs`}>Step 1 · optional</p>
       <h2 id={`${textId}-heading`} className="mt-1 text-xl font-semibold text-stone-950">
         Describe it in plain English
       </h2>
@@ -111,7 +113,7 @@ export function IntakePanel({ onApply }: { onApply: (result: IntakeApplied) => v
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={EXAMPLE}
-          className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 shadow-xs focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+          className={inputClass}
         />
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3 text-xs text-stone-600">
@@ -155,7 +157,9 @@ export function IntakePanel({ onApply }: { onApply: (result: IntakeApplied) => v
             </ul>
             {review.note && <p className="mt-2 text-stone-600">{review.note}</p>}
             {review.truncated && (
-              <p className="mt-2 text-stone-600">I kept the first 10; the calculator takes 10 at most.</p>
+              <p className="mt-2 text-stone-600">
+                I kept the first {LIMITS.maxLines}; the calculator takes {LIMITS.maxLines} at most.
+              </p>
             )}
             <p className="mt-2 text-stone-600">
               Using these replaces the lines in the form. Guessed fields are marked so you can check them.
@@ -168,14 +172,14 @@ export function IntakePanel({ onApply }: { onApply: (result: IntakeApplied) => v
                   setReview(null);
                   setText("");
                 }}
-                className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
+                className={primaryButton}
               >
                 Use these lines
               </button>
               <button
                 type="button"
                 onClick={() => setReview(null)}
-                className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium text-stone-800 hover:bg-stone-50"
+                className={secondaryButton}
               >
                 Discard
               </button>

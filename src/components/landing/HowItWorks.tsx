@@ -1,3 +1,6 @@
+import { Scissors } from "../site/Scissors";
+import { eyebrow } from "../ui";
+
 const STEPS = [
   {
     title: "Describe what you run",
@@ -24,18 +27,15 @@ const STEPS = [
 export function HowItWorks() {
   return (
     <section aria-labelledby="how-heading" className="cut-track relative">
-      <h2 id="how-heading" className="text-sm font-semibold tracking-wider text-emerald-800 uppercase">
+      <h2 id="how-heading" className={`${eyebrow} text-sm`}>
         How it works
       </h2>
       <div aria-hidden className="absolute top-[4.25rem] right-[16%] left-[16%] hidden sm:block">
         <span className="block border-t-2 border-dashed border-stone-300" />
         <span className="cut-line absolute inset-x-0 top-0 block h-0.5 origin-left bg-emerald-500" />
-        <span className="cut-scissors absolute -top-3 block w-0">
-          <svg viewBox="0 0 24 24" className="size-6 -translate-x-1/2 rotate-90 rounded-full bg-stone-50 p-0.5 text-stone-800">
-            <circle cx="6" cy="6" r="3" fill="none" stroke="currentColor" strokeWidth="2" />
-            <circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
+        {/* Full width and slid left of the line; the scissors sit on its right edge. */}
+        <span className="cut-scissors absolute inset-x-0 -top-3 flex justify-end">
+          <Scissors className="size-6 translate-x-1/2 rotate-90 rounded-full bg-stone-50 p-0.5 text-stone-800" />
         </span>
       </div>
       <ol className="relative mt-6 grid gap-6 sm:grid-cols-3 sm:gap-4">

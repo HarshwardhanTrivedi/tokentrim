@@ -4,10 +4,9 @@ import { HowItWorks } from "@/components/landing/HowItWorks";
 import { SavingsBento } from "@/components/landing/SavingsBento";
 import { BillReceipt } from "@/components/site/BillReceipt";
 import { PriceTicker } from "@/components/site/PriceTicker";
-import { neonButton, SiteHeader } from "@/components/site/SiteHeader";
-import { MODELS } from "@/lib/pricing/catalog";
-
-const PROVIDER_COUNT = new Set(MODELS.map((m) => m.provider)).size;
+import { SiteHeader } from "@/components/site/SiteHeader";
+import { neonButton } from "@/components/ui";
+import { MODELS, PROVIDERS } from "@/lib/pricing/catalog";
 
 export default function Home() {
   return (
@@ -27,8 +26,8 @@ export default function Home() {
         <section className="relative isolate overflow-hidden bg-stone-950 text-white">
           {/* Glow and grid: decoration only. */}
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-            <div className="aurora absolute -top-40 -left-32 size-[36rem] rounded-full bg-emerald-500/25 blur-3xl" />
-            <div className="aurora absolute top-24 -right-40 size-[30rem] rounded-full bg-teal-400/15 blur-3xl [animation-delay:-7s]" />
+            <div className="glow aurora absolute -top-64 -left-56 size-[48rem] [--glow:rgb(16_185_129/0.25)]" />
+            <div className="glow aurora absolute top-0 -right-64 size-[42rem] [--glow:rgb(45_212_191/0.15)] [animation-delay:-7s]" />
             <div className="hero-grid absolute inset-0" />
           </div>
 
@@ -36,7 +35,7 @@ export default function Home() {
             <div className="flex flex-col gap-6">
               <p className="w-fit rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-emerald-300">
                 <span aria-hidden className="mr-1.5 inline-block size-1.5 rounded-full bg-emerald-400 align-middle shadow-[0_0_8px_#34d399]" />
-                Free LLM cost check · {MODELS.length} models from {PROVIDER_COUNT} providers
+                Free LLM cost check · {MODELS.length} models from {PROVIDERS.length} providers
               </p>
               <h1 className="max-w-2xl text-balance text-4xl font-semibold tracking-tight sm:text-6xl">
                 Find out what your LLM bill{" "}

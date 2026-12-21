@@ -1,6 +1,7 @@
-import { LEVER_ORDER } from "@/lib/engine/optimize";
-import { formatUsd, LEVER_LABEL } from "@/lib/labels";
+import { isOrganicLever, LEVER_ORDER } from "@/lib/engine/optimize";
+import { formatUsd, LEVER_DESCRIPTION, LEVER_LABEL } from "@/lib/labels";
 import type { LeverId } from "@/lib/types";
+import { card } from "../ui";
 
 /**
  * Monthly saving per lever, as horizontal bars in one hue. Bars keep the order the engine applies
@@ -8,19 +9,14 @@ import type { LeverId } from "@/lib/types";
  * reading them top to bottom is reading the calculation.
  */
 
-const ORGANIC: readonly LeverId[] = LEVER_ORDER.filter((l) => l !== "committed");
+const ORGANIC = LEVER_ORDER.filter(isOrganicLever);
 
-const WHAT_IT_MEANS: Record<LeverId, string> = {
-  downgrade: "Same quality tier, cheaper model",
-  routing: "Easy requests go to a small model",
-  caching: "Repeated prompt prefix billed at the cached rate",
-  batch: "Requests that can wait go through the batch API",
-  committed: "Flat 20% off what is left (assumed)",
-};
+/** A lever's whole-percent share of the total saving. */
+const shareOf = (saving: number, total: number) => (total > 0 ? Math.round((saving / total) * 100) : 0);
 
 function Bar({ lever, saving, max, total }: { lever: LeverId; saving: number; max: number; total: number }) {
   const width = max > 0 ? (saving / max) * 100 : 0;
-  const share = total > 0 ? Math.round((saving / total) * 100) : 0;
+  const share = shareOf(saving, total);
   const tooltipId = `lever-tip-${lever}`;
   return (
     <li className="group relative grid grid-cols-[8.5rem_1fr] items-center gap-3 sm:grid-cols-[13rem_1fr]">
@@ -50,7 +46,7 @@ function Bar({ lever, saving, max, total }: { lever: LeverId; saving: number; ma
             {LEVER_LABEL[lever]}: {formatUsd(saving)}/mo
           </span>
           <span className="block text-stone-300">
-            {share}% of your total saving. {WHAT_IT_MEANS[lever]}.
+            {share}% of your total saving. {LEVER_DESCRIPTION[lever]}.
           </span>
         </span>
       </div>
@@ -63,7 +59,7 @@ export function LeverChart({ savingByLever }: { savingByLever: Record<LeverId, n
   const max = Math.max(...LEVER_ORDER.map((l) => savingByLever[l]));
 
   return (
-    <figure className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
+    <figure className={card}>
       <figcaption className="mb-1 text-base font-semibold text-stone-900">
         Monthly saving by lever
       </figcaption>
@@ -103,7 +99,7 @@ export function LeverChart({ savingByLever }: { savingByLever: Record<LeverId, n
                 <th scope="row" className="py-1.5 font-normal">{LEVER_LABEL[lever]}</th>
                 <td className="py-1.5 text-right">{formatUsd(savingByLever[lever])}</td>
                 <td className="py-1.5 text-right">
-                  {total > 0 ? Math.round((savingByLever[lever] / total) * 100) : 0}%
+                  {shareOf(savingByLever[lever], total)}%
                 </td>
               </tr>
             ))}

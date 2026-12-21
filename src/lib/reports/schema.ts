@@ -10,7 +10,10 @@ export const SPEND_BANDS = {
   "10k-50k": "$10,000 to $50,000",
   "over-50k": "Over $50,000",
 } as const;
-export type SpendBand = keyof typeof SPEND_BANDS;
+type SpendBand = keyof typeof SPEND_BANDS;
+
+/** Longest values the lead form accepts; the form uses the same numbers as maxLength. */
+export const LEAD_LIMITS = { email: 254, text: 100 } as const;
 
 export const ReportIdSchema = z.string().regex(/^[A-Za-z0-9_-]{12}$/);
 
@@ -19,7 +22,7 @@ export const SaveReportSchema = z.object({ lines: WorkloadSchema });
 const optionalText = z
   .string()
   .trim()
-  .max(100, "Keep it under 100 characters")
+  .max(LEAD_LIMITS.text, `Keep it under ${LEAD_LIMITS.text} characters`)
   .nullish()
   .transform((v) => v || null);
 
@@ -27,7 +30,7 @@ export const LeadSchema = z.object({
   reportId: ReportIdSchema,
   /** "price-alert" is the signup offered when there is little to save today. */
   kind: z.enum(["report", "price-alert"]),
-  email: z.string().trim().toLowerCase().max(254).pipe(z.email("Enter a valid email address")),
+  email: z.string().trim().toLowerCase().max(LEAD_LIMITS.email).pipe(z.email("Enter a valid email address")),
   company: optionalText,
   role: optionalText,
   spendBand: z

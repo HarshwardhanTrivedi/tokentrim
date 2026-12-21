@@ -1,69 +1,43 @@
 import { z } from "zod";
-import type { QualityRequirement, TaskType, WorkloadLine } from "../types";
-import { LIMITS, parseCount, QUALITY_REQUIREMENTS, TASK_TYPES, WorkloadLineSchema } from "./schema";
+import { QUALITY_REQUIREMENTS, TASK_TYPES, type WorkloadLine } from "../types";
+import { LIMITS, parseCount, WorkloadLineSchema } from "./schema";
 
 /**
  * What the form edits. Numbers stay as the raw text the user typed, so a half-typed value
- * ("40,0") never gets silently rewritten. Shares are whole percentages (0-100) here.
+ * ("40,0") never gets silently rewritten. Shares are percentages (0-100) here.
  * A draft only becomes a WorkloadLine after it passes WorkloadLineSchema.
  */
-export interface DraftLine {
-  id: string;
-  label: string;
-  modelId: string;
-  requestsPerMonth: string;
-  avgInputTokens: string;
-  avgOutputTokens: string;
-  taskType: TaskType;
-  quality: QualityRequirement;
-  cacheablePrefixPercent: string;
-  batchablePercent: string;
-}
+const DraftLineSchema = z.object({
+  id: z.string().min(1).max(64),
+  label: z.string().max(LIMITS.maxLabelLength),
+  modelId: z.string(),
+  requestsPerMonth: z.string().max(32),
+  avgInputTokens: z.string().max(32),
+  avgOutputTokens: z.string().max(32),
+  taskType: z.enum(TASK_TYPES),
+  quality: z.enum(QUALITY_REQUIREMENTS),
+  cacheablePrefixPercent: z.string().max(8),
+  batchablePercent: z.string().max(8),
+});
 
-export type DraftField = Exclude<keyof DraftLine, "id">;
+export type DraftLine = z.infer<typeof DraftLineSchema>;
+
+/** Every field the user edits (all but the id). */
+export const DRAFT_FIELDS = DraftLineSchema.keyof().exclude(["id"]).options;
+export type DraftField = (typeof DRAFT_FIELDS)[number];
 export type FieldErrors = Partial<Record<DraftField, string>>;
 
 /** Shape check for drafts read back from localStorage, which may be stale or hand-edited. */
-const StoredDraftSchema = z
-  .array(
-    z.object({
-      id: z.string().min(1).max(64),
-      label: z.string().max(LIMITS.maxLabelLength),
-      modelId: z.string(),
-      requestsPerMonth: z.string().max(32),
-      avgInputTokens: z.string().max(32),
-      avgOutputTokens: z.string().max(32),
-      taskType: z.enum(TASK_TYPES),
-      quality: z.enum(QUALITY_REQUIREMENTS),
-      cacheablePrefixPercent: z.string().max(8),
-      batchablePercent: z.string().max(8),
-    }),
-  )
-  .min(1)
-  .max(LIMITS.maxLines);
+const StoredDraftsSchema = z.array(DraftLineSchema).min(1).max(LIMITS.maxLines);
 
 export function parseStoredDrafts(value: unknown): DraftLine[] | null {
-  const result = StoredDraftSchema.safeParse(value);
+  const result = StoredDraftsSchema.safeParse(value);
   return result.success ? result.data : null;
 }
 
-/** A realistic starting point: a support bot on a flagship model, the case the brief describes. */
-export function exampleDraft(id = "line-1"): DraftLine {
-  return {
-    id,
-    label: "Support chatbot",
-    modelId: "gpt-6.3-astra",
-    requestsPerMonth: "40,000",
-    avgInputTokens: "3,000",
-    avgOutputTokens: "350",
-    taskType: "chat",
-    quality: "good-enough",
-    cacheablePrefixPercent: "70",
-    batchablePercent: "0",
-  };
-}
+const DEFAULT_MODEL_ID = "gpt-6.3-astra";
 
-export function blankDraft(id: string, modelId = "gpt-6.3-astra"): DraftLine {
+export function blankDraft(id: string, modelId = DEFAULT_MODEL_ID): DraftLine {
   return {
     id,
     label: "",
@@ -78,26 +52,38 @@ export function blankDraft(id: string, modelId = "gpt-6.3-astra"): DraftLine {
   };
 }
 
+/** A realistic starting point: a support bot on a flagship model, the case the brief describes. */
+export function exampleDraft(id = "line-1"): DraftLine {
+  return {
+    ...blankDraft(id),
+    label: "Support chatbot",
+    requestsPerMonth: "40,000",
+    avgInputTokens: "3,000",
+    avgOutputTokens: "350",
+    cacheablePrefixPercent: "70",
+  };
+}
+
+/** A count as the form shows it: 40000.4 -> "40,000". */
+export const countText = (n: number) => Math.round(n).toLocaleString("en-US");
+/** A 0-100 percentage as the form shows it, to one decimal: 33.333 -> "33.3". */
+export const percentText = (percent: number) => String(Math.round(percent * 10) / 10);
+
 function parsePercent(raw: string): number {
   const cleaned = raw.trim().replace(/%$/, "");
   if (!/^\d+(\.\d+)?$/.test(cleaned)) return Number.NaN;
   return Number(cleaned) / 100;
 }
 
-/** Maps schema paths back onto the form fields that produced them. */
-const FIELD_FOR_PATH: Record<string, DraftField> = {
-  label: "label",
-  modelId: "modelId",
-  requestsPerMonth: "requestsPerMonth",
-  avgInputTokens: "avgInputTokens",
-  avgOutputTokens: "avgOutputTokens",
-  taskType: "taskType",
-  quality: "quality",
+/** Maps a schema path back onto the form field that produced it. Only the shares are renamed. */
+const RENAMED: Record<string, DraftField> = {
   cacheablePrefixShare: "cacheablePrefixPercent",
   batchableShare: "batchablePercent",
 };
+const fieldForPath = (path: string): DraftField | undefined =>
+  RENAMED[path] ?? DRAFT_FIELDS.find((f) => f === path);
 
-export type DraftResult =
+type DraftResult =
   | { ok: true; line: WorkloadLine }
   | { ok: false; errors: FieldErrors };
 
@@ -119,7 +105,7 @@ export function draftToLine(draft: DraftLine): DraftResult {
 
   const errors: FieldErrors = {};
   for (const issue of result.error.issues) {
-    const field = FIELD_FOR_PATH[String(issue.path[0])];
+    const field = fieldForPath(String(issue.path[0]));
     if (!field || errors[field]) continue;
     // NaN means the text could not be read as a number at all; say that instead of "expected number".
     const value = candidate[issue.path[0] as keyof typeof candidate];
@@ -132,19 +118,17 @@ export function draftToLine(draft: DraftLine): DraftResult {
   return { ok: false, errors };
 }
 
-const formatCount = (n: number) => n.toLocaleString("en-US");
-
 export function lineToDraft(line: WorkloadLine): DraftLine {
   return {
     id: line.id,
     label: line.label,
     modelId: line.modelId,
-    requestsPerMonth: formatCount(line.requestsPerMonth),
-    avgInputTokens: formatCount(line.avgInputTokens),
-    avgOutputTokens: formatCount(line.avgOutputTokens),
+    requestsPerMonth: countText(line.requestsPerMonth),
+    avgInputTokens: countText(line.avgInputTokens),
+    avgOutputTokens: countText(line.avgOutputTokens),
     taskType: line.taskType,
     quality: line.quality,
-    cacheablePrefixPercent: String(Math.round(line.cacheablePrefixShare * 100)),
-    batchablePercent: String(Math.round(line.batchableShare * 100)),
+    cacheablePrefixPercent: percentText(line.cacheablePrefixShare * 100),
+    batchablePercent: percentText(line.batchableShare * 100),
   };
 }

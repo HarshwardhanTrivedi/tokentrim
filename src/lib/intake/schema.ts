@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { MODELS } from "../pricing/catalog";
-import { QUALITY_REQUIREMENTS, TASK_TYPES } from "../workload/schema";
+import { QUALITY_REQUIREMENTS, TASK_TYPES } from "../types";
+import { DRAFT_FIELDS } from "../workload/draft";
+import { LIMITS } from "../workload/schema";
+import { INTAKE_TOO_LONG, INTAKE_TOO_SHORT, MAX_INTAKE_CHARS, MIN_INTAKE_CHARS } from "./limits";
 
 /**
  * The shape the intake model must return. It is sent to the API as a JSON schema
@@ -10,24 +13,10 @@ import { QUALITY_REQUIREMENTS, TASK_TYPES } from "../workload/schema";
  * the user can fix instead of failing the whole parse.
  */
 
-export const INTAKE_FIELDS = [
-  "label",
-  "modelId",
-  "requestsPerMonth",
-  "avgInputTokens",
-  "avgOutputTokens",
-  "taskType",
-  "quality",
-  "cacheablePrefixPercent",
-  "batchablePercent",
-] as const;
-
-export type IntakeField = (typeof INTAKE_FIELDS)[number];
-
 const MODEL_IDS = MODELS.map((m) => m.id) as [string, ...string[]];
 
-export const IntakeLineSchema = z.object({
-  label: z.string().describe("Short name for this workload, under 60 characters"),
+const IntakeLineSchema = z.object({
+  label: z.string().describe(`Short name for this workload, under ${LIMITS.maxLabelLength} characters`),
   modelId: z.enum(MODEL_IDS),
   requestsPerMonth: z.number(),
   avgInputTokens: z.number(),
@@ -38,7 +27,7 @@ export const IntakeLineSchema = z.object({
   batchablePercent: z.number(),
   statedMonthlySpendUsd: z.number().describe("Monthly US dollars the text gives for this use alone, or 0"),
   inferred: z
-    .array(z.enum(INTAKE_FIELDS))
+    .array(z.enum(DRAFT_FIELDS))
     .describe("Every field whose value the text did not state directly"),
 });
 
@@ -54,14 +43,6 @@ export const IntakeOutputSchema = z.object({
 export type IntakeLine = z.infer<typeof IntakeLineSchema>;
 export type IntakeOutput = z.infer<typeof IntakeOutputSchema>;
 
-/** Most characters we accept from the user. Keeps cost per call bounded and junk out. */
-export const MAX_INTAKE_CHARS = 2000;
-export const MIN_INTAKE_CHARS = 10;
-
 export const IntakeRequestSchema = z.object({
-  text: z
-    .string()
-    .trim()
-    .min(MIN_INTAKE_CHARS, "Describe your usage in a sentence or two")
-    .max(MAX_INTAKE_CHARS, `Keep it under ${MAX_INTAKE_CHARS} characters`),
+  text: z.string().trim().min(MIN_INTAKE_CHARS, INTAKE_TOO_SHORT).max(MAX_INTAKE_CHARS, INTAKE_TOO_LONG),
 });

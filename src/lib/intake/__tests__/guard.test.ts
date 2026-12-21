@@ -1,28 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { clientIp, RateLimiter, SpendLedger, worstCaseCostUsd } from "../guard";
+import { clientIp } from "../../http";
+import { RateLimiter, SpendLedger, worstCaseCostUsd } from "../guard";
 
 describe("RateLimiter", () => {
   it("allows a burst up to the per-minute limit, then asks the caller to wait", () => {
     let now = 1_000_000;
     const limiter = new RateLimiter({ perMinute: 2, perDay: 10 }, () => now);
-    expect(limiter.take("a").allowed).toBe(true);
-    expect(limiter.take("a").allowed).toBe(true);
-    const blocked = limiter.take("a");
-    expect(blocked.allowed).toBe(false);
-    expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
-    expect(limiter.take("b").allowed).toBe(true);
+    expect(limiter.take("a")).toBe(true);
+    expect(limiter.take("a")).toBe(true);
+    expect(limiter.take("a")).toBe(false);
+    expect(limiter.take("b")).toBe(true);
     now += 61_000;
-    expect(limiter.take("a").allowed).toBe(true);
+    expect(limiter.take("a")).toBe(true);
   });
 
   it("enforces the daily limit across minutes", () => {
     let now = 0;
     const limiter = new RateLimiter({ perMinute: 100, perDay: 3 }, () => now);
     for (let i = 0; i < 3; i++) {
-      expect(limiter.take("a").allowed).toBe(true);
+      expect(limiter.take("a")).toBe(true);
       now += 120_000;
     }
-    expect(limiter.take("a").allowed).toBe(false);
+    expect(limiter.take("a")).toBe(false);
   });
 });
 
