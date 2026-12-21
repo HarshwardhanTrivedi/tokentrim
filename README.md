@@ -9,7 +9,7 @@ TokenTrim is a free calculator that shows engineering teams how much they oversp
 
 **The landing page: the example bill, trimmed by the calculator**
 
-![Landing page with a receipt showing a $1,520 bill cut to $39.56](docs/screenshots/landing.jpg)
+![Dark landing page with a printed receipt showing a $1,520 bill cut to $39.56, and a ticker of model prices](docs/screenshots/landing.jpg)
 
 **Describe your usage, or fill in the form**
 
