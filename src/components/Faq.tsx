@@ -25,10 +25,10 @@ const QUESTIONS = [
 export function Faq() {
   return (
     <section aria-labelledby="faq-heading" className="flex flex-col gap-4">
-      <h2 id="faq-heading" className="text-2xl font-semibold text-stone-900">
+      <h2 id="faq-heading" className="scroll-mt-20 text-2xl font-semibold text-stone-950">
         Questions people ask
       </h2>
-      <div className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
+      <div className="divide-y divide-stone-200 rounded-3xl border border-stone-200 bg-white">
         {QUESTIONS.map(({ q, a }) => (
           <details key={q} className="px-5 py-4 sm:px-6">
             <summary className="cursor-pointer font-medium text-stone-900">{q}</summary>

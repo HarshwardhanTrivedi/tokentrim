@@ -89,9 +89,10 @@ export function IntakePanel({ onApply }: { onApply: (result: IntakeApplied) => v
   return (
     <section
       aria-labelledby={`${textId}-heading`}
-      className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 sm:p-6"
+      className="rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 shadow-sm sm:p-7"
     >
-      <h2 id={`${textId}-heading`} className="text-lg font-semibold text-stone-900">
+      <p className="text-xs font-semibold tracking-wider text-emerald-800 uppercase">Step 1 · optional</p>
+      <h2 id={`${textId}-heading`} className="mt-1 text-xl font-semibold text-stone-950">
         Describe it in plain English
       </h2>
       <p className="mt-1 text-sm text-stone-700">
@@ -130,7 +131,7 @@ export function IntakePanel({ onApply }: { onApply: (result: IntakeApplied) => v
           <button
             type="submit"
             disabled={busy}
-            className="rounded-lg bg-stone-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-stone-800 disabled:cursor-wait disabled:opacity-70"
+            className="rounded-full bg-stone-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-stone-800 disabled:cursor-wait disabled:opacity-70"
           >
             {busy ? "Reading…" : "Fill the form for me"}
           </button>

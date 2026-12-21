@@ -63,7 +63,7 @@ export function LeverChart({ savingByLever }: { savingByLever: Record<LeverId, n
   const max = Math.max(...LEVER_ORDER.map((l) => savingByLever[l]));
 
   return (
-    <figure className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
+    <figure className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
       <figcaption className="mb-1 text-base font-semibold text-stone-900">
         Monthly saving by lever
       </figcaption>

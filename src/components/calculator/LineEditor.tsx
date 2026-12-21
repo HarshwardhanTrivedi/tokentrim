@@ -104,7 +104,7 @@ export function LineEditor({
   );
 
   return (
-    <fieldset className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-6">
+    <fieldset className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
       <legend className="sr-only">Workload line {index + 1}</legend>
       <div className="mb-4 flex items-start justify-between gap-4">
         <div className="flex-1">

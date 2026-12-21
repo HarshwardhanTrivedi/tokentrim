@@ -114,8 +114,8 @@ export function SaveReport({ report, lines }: { report: Report; lines: WorkloadL
   const encodedLink = encodeURIComponent(link);
 
   return (
-    <div id="save-report" className="relative grid scroll-mt-6 gap-5 lg:grid-cols-2">
-      <section className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
+    <div id="save-report" className="relative grid scroll-mt-20 gap-5 lg:grid-cols-2">
+      <section className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
         <h3 className="text-lg font-semibold text-stone-900">
           {efficient ? "Tell me when prices drop for my stack" : "Email me this report"}
         </h3>
@@ -205,7 +205,7 @@ export function SaveReport({ report, lines }: { report: Report; lines: WorkloadL
         )}
       </section>
 
-      <section className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
+      <section className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
         <h3 className="text-lg font-semibold text-stone-900">Share it with your team</h3>
         <p className="mt-1 text-sm text-stone-700">
           Anyone with the link sees the models, volumes and savings. Your email, company and the

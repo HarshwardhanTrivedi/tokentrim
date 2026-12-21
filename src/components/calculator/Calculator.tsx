@@ -100,8 +100,17 @@ export function Calculator() {
         onFocus={() => void loadReportView().catch(() => {})}
         noValidate
         className="flex flex-col gap-4"
-        aria-label="Your LLM workload"
+        aria-labelledby="workload-heading"
       >
+        <div>
+          <p className="text-xs font-semibold tracking-wider text-stone-500 uppercase">Step 2</p>
+          <h2 id="workload-heading" className="mt-1 text-xl font-semibold text-stone-950">
+            Check your workloads
+          </h2>
+          <p className="mt-1 text-sm text-stone-600">
+            One line per use, such as a chatbot or a nightly job. Rough numbers are fine.
+          </p>
+        </div>
         {drafts.map((draft, i) => (
           <LineEditor
             key={draft.id}
@@ -120,13 +129,13 @@ export function Calculator() {
             type="button"
             onClick={addLine}
             disabled={drafts.length >= LIMITS.maxLines}
-            className="rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-full border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             + Add another workload
           </button>
           <button
             type="submit"
-            className="rounded-lg bg-emerald-700 px-6 py-3 text-base font-semibold text-white shadow-sm hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            className="rounded-full bg-emerald-700 px-7 py-3 text-base font-semibold text-white shadow-sm shadow-emerald-900/20 transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
           >
             Calculate my savings
           </button>
@@ -143,7 +152,7 @@ export function Calculator() {
         </p>
       </form>
 
-      <div ref={reportRef} className="scroll-mt-6">
+      <div ref={reportRef} className="scroll-mt-20">
         {calculated && (
           <calculated.View
             report={calculated.report}

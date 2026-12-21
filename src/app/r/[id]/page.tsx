@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { primaryButton, SiteHeader } from "@/components/site/SiteHeader";
 import { ReportView } from "@/components/calculator/ReportView";
 import { formatUsd } from "@/lib/labels";
 import { loadPublicReport } from "@/lib/reports/load";
@@ -34,7 +35,7 @@ function CheckYours() {
   return (
     <Link
       href="/"
-      className="inline-block rounded-lg bg-emerald-700 px-6 py-3 text-base font-semibold text-white shadow-sm hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+      className={primaryButton}
     >
       Check your own bill
     </Link>
@@ -50,32 +51,30 @@ async function SavedReport({ params }: Pick<Props, "params">) {
 
 export default function ReportPage({ params }: Props) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <Link href="/" className="text-sm font-semibold tracking-wide text-emerald-700">
-          TokenTrim
-        </Link>
+    <>
+      <SiteHeader>
         <CheckYours />
-      </header>
+      </SiteHeader>
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
+        <Suspense
+          fallback={
+            <p role="status" className="min-h-screen text-stone-600">
+              Loading the report…
+            </p>
+          }
+        >
+          <SavedReport params={params} />
+        </Suspense>
 
-      <Suspense
-        fallback={
-          <p role="status" className="min-h-screen text-stone-600">
-            Loading the report…
+        <section className="rounded-2xl border border-stone-200 bg-white p-6 text-center sm:p-10">
+          <h2 className="text-2xl font-semibold text-stone-900">What should your LLM bill be?</h2>
+          <p className="mx-auto mt-2 mb-5 max-w-xl text-stone-700">
+            Describe what you run and get a report like this one. It&apos;s free and there&apos;s no
+            sign-up.
           </p>
-        }
-      >
-        <SavedReport params={params} />
-      </Suspense>
-
-      <section className="rounded-2xl border border-stone-200 bg-white p-6 text-center sm:p-10">
-        <h2 className="text-2xl font-semibold text-stone-900">What should your LLM bill be?</h2>
-        <p className="mx-auto mt-2 mb-5 max-w-xl text-stone-700">
-          Describe what you run and get a report like this one. It&apos;s free and there&apos;s no
-          sign-up.
-        </p>
-        <CheckYours />
-      </section>
-    </main>
+          <CheckYours />
+        </section>
+      </main>
+    </>
   );
 }

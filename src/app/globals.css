@@ -8,3 +8,24 @@
 :root {
   color-scheme: light;
 }
+
+/* The receipt's torn bottom edge: a row of small triangles cut out of the paper. */
+.receipt > div {
+  --tooth: 10px;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--tooth) 100%;
+}
+
+/* A highlighter stroke behind a few words of a heading. */
+.marker {
+  background: linear-gradient(transparent 60%, #a7f3d0 60%, #a7f3d0 92%, transparent 92%);
+  padding-inline: 0.1em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Faint dot grid behind the hero. */
+.dot-grid {
+  background-image: radial-gradient(#d6d3d1 1px, transparent 1px);
+  background-size: 22px 22px;
+}

@@ -17,11 +17,11 @@ interface ReportViewProps {
 
 function Headline({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white p-5">
-      <p className="text-sm text-stone-600">{label}</p>
+    <div className="bg-stone-950 p-5 sm:p-6">
+      <p className="text-sm text-stone-400">{label}</p>
       <p
         className={`mt-1 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl ${
-          accent ? "text-emerald-700" : "text-stone-900"
+          accent ? "text-emerald-300" : "text-white"
         }`}
       >
         {value}
@@ -44,7 +44,7 @@ function Verdict({ report, isPublic }: { report: Report; isPublic: boolean }) {
   }
   if (report.verdict === "high-savings") {
     return (
-      <div className="rounded-2xl bg-emerald-900 p-5 text-white sm:p-6">
+      <div className="rounded-3xl bg-emerald-900 bg-[radial-gradient(circle_at_top_right,#047857,transparent_60%)] p-5 text-white sm:p-7">
         <p className="text-lg font-semibold">
           {isPublic ? "This team" : "You"} could keep {formatUsd(report.savingAnnual)} a year.
         </p>
@@ -56,7 +56,7 @@ function Verdict({ report, isPublic }: { report: Report; isPublic: boolean }) {
         {!isPublic && (
           <a
             href="#save-report"
-            className="mt-4 inline-block rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-emerald-900 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="mt-4 inline-block rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-emerald-900 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             Hear from Meterline
           </a>
@@ -102,7 +102,7 @@ function tradeOff(option: ModelOption, index: number, options: ModelOption[], r:
 function LineCard({ r, line }: { r: LineResult; line: WorkloadLine }) {
   const appliedLevers = r.steps.filter((s) => s.applied);
   return (
-    <article className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
+    <article className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-lg font-semibold text-stone-900">{r.label}</h3>
         <p className="text-sm text-stone-600">
@@ -194,9 +194,18 @@ export function ReportView({ report, lines, stale, audience = "owner", children 
   const byId = new Map(lines.map((l) => [l.id, l]));
   return (
     <section aria-labelledby="report-heading" className="flex flex-col gap-5">
-      <Heading id="report-heading" tabIndex={-1} className="text-2xl font-semibold text-stone-900 outline-none">
-        {isPublic ? "LLM cost report" : "Your report"}
-      </Heading>
+      <div>
+        {!isPublic && (
+          <p className="text-xs font-semibold tracking-wider text-emerald-800 uppercase">Step 3</p>
+        )}
+        <Heading
+          id="report-heading"
+          tabIndex={-1}
+          className="mt-1 text-2xl font-semibold text-stone-950 outline-none sm:text-3xl"
+        >
+          {isPublic ? "LLM cost report" : "Your report"}
+        </Heading>
+      </div>
 
       {stale && (
         <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -204,7 +213,7 @@ export function ReportView({ report, lines, stale, audience = "owner", children 
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-px overflow-hidden rounded-3xl bg-stone-800 shadow-lg shadow-stone-950/10 sm:grid-cols-3">
         <Headline label={isPublic ? "Spend today" : "You spend today"} value={`${formatUsd(report.currentMonthly)}/mo`} />
         <Headline label={isPublic ? "Could be" : "You could spend"} value={`${formatUsd(report.optimisedMonthly)}/mo`} />
         <Headline label="Annual saving" value={formatUsd(report.savingAnnual)} accent />
