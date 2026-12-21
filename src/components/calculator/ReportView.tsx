@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { getModel } from "@/lib/pricing/catalog";
 import type { LineResult, ModelOption, Report } from "@/lib/engine/optimize";
 import { formatCount, formatUsd, LEVER_LABEL, QUALITY_LABEL, TASK_LABEL, TIER_LABEL } from "@/lib/labels";
@@ -15,13 +15,13 @@ interface ReportViewProps {
   children?: ReactNode;
 }
 
-function Headline({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+function Headline({ label, value, accent, delay = 0 }: { label: string; value: string; accent?: boolean; delay?: number }) {
   return (
-    <div className="bg-stone-950 p-5 sm:p-6">
+    <div className="report-rise relative bg-stone-950/0 p-5 sm:p-6" style={{ "--d": `${delay}ms` } as CSSProperties}>
       <p className="text-sm text-stone-400">{label}</p>
       <p
         className={`mt-1 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl ${
-          accent ? "text-emerald-300" : "text-white"
+          accent ? "saving-glow text-emerald-300" : "text-white"
         }`}
       >
         {value}
@@ -213,10 +213,11 @@ export function ReportView({ report, lines, stale, audience = "owner", children 
         </p>
       )}
 
-      <div className="grid gap-px overflow-hidden rounded-3xl bg-stone-800 shadow-lg shadow-stone-950/10 sm:grid-cols-3">
+      <div className="relative isolate grid divide-y divide-white/10 overflow-hidden rounded-3xl bg-stone-950 shadow-lg shadow-stone-950/10 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div aria-hidden className="pointer-events-none absolute -top-24 -right-16 -z-10 size-72 rounded-full bg-emerald-500/25 blur-3xl" />
         <Headline label={isPublic ? "Spend today" : "You spend today"} value={`${formatUsd(report.currentMonthly)}/mo`} />
-        <Headline label={isPublic ? "Could be" : "You could spend"} value={`${formatUsd(report.optimisedMonthly)}/mo`} />
-        <Headline label="Annual saving" value={formatUsd(report.savingAnnual)} accent />
+        <Headline label={isPublic ? "Could be" : "You could spend"} value={`${formatUsd(report.optimisedMonthly)}/mo`} delay={150} />
+        <Headline label="Annual saving" value={formatUsd(report.savingAnnual)} accent delay={300} />
       </div>
       {report.savingByLever.committed > 0 && (
         <p className="-mt-2 text-xs text-stone-600">
