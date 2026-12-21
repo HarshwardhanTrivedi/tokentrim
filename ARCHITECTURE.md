@@ -22,7 +22,7 @@ flowchart LR
   end
 
   Groq[Groq API]
-  Resend[Resend]
+  Mail[Gmail]
   DB[("Postgres<br/>reports, leads,<br/>rate_limits, llm_spend")]
 
   Intake -- text --> ApiIntake
@@ -31,7 +31,7 @@ flowchart LR
   Form --> EngineB --> Report
   Report -- inputs only --> ApiReports
   Report -- email, company, role --> ApiLeads
-  ApiLeads -- report link --> Resend
+  ApiLeads -- report link --> Mail
   ApiReports --> EngineS
   ApiLeads --> EngineS
   Public --> EngineS
@@ -71,7 +71,8 @@ The last test of that claim is arithmetic: the five savings must add up exactly 
 - **TypeScript with Zod at every boundary.** The same schema checks the form, the AI's answer, saved reports and old localStorage data. One definition means they can't disagree.
 - **Postgres with plain SQL.** Four small tables and eight queries don't justify an ORM. Plain Postgres also keeps the host replaceable, and it lets tests run the production schema on an in-process Postgres (PGlite) with no mocks.
 - **Groq for the AI step.** Its free plan needs no card, so a visitor can't run up a bill at all, and gpt-oss-120b enforces our JSON schema while it writes. The price is a limit of 100 calls a day and 8,000 tokens a minute. Past that the visitor is sent to the form.
-- **Groq and Resend over plain HTTPS.** Each is a single POST, so there's no SDK.
+- **Groq over plain HTTPS.** It is a single POST, so there's no SDK.
+- **Email through a Gmail account.** Resend's free plan only delivers to your own address until you verify a domain, and a domain costs money. Gmail with an app password is free and reaches anyone, at the price of a gmail.com sender and Google's daily sending limit. Resend still works if `GMAIL_USER` is unset.
 
 ## Keeping LLM cost and latency bounded
 

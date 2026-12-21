@@ -50,8 +50,10 @@ The calculator works with no environment variables at all. Each feature below sw
 | `INTAKE_MODEL` | No | `openai/gpt-oss-120b` | Model used to turn a description into workload lines. |
 | `INTAKE_DAILY_BUDGET_USD` | No | `4` | Daily spend cap for the intake endpoint. Each call reserves its worst-case cost before running. |
 | `DATABASE_URL` | For saving, sharing and leads | – | Any Postgres (Neon, Supabase, your own). Also makes rate limits and the AI budget shared across servers. |
-| `RESEND_API_KEY` | For report emails | – | Without it, leads are still saved and the visitor is told the email didn't send. |
-| `EMAIL_FROM` | For emailing anyone but yourself | `TokenTrim <onboarding@resend.dev>` | Sender address on a domain verified in Resend. The default only delivers to your own Resend account address. |
+| `GMAIL_USER` | For report emails | – | A Gmail address used only to send reports. Free, and reaches any address. |
+| `GMAIL_APP_PASSWORD` | With `GMAIL_USER` | – | A 16-letter app password from that Google account (needs 2-Step Verification), not its normal password. |
+| `RESEND_API_KEY` | Instead of Gmail | – | Without it, leads are still saved and the visitor is told the email didn't send. |
+| `EMAIL_FROM` | With Resend, for emailing anyone but yourself | `TokenTrim <onboarding@resend.dev>` | Sender address on a domain verified in Resend. The default only delivers to your own Resend account address. |
 | `SITE_URL` | No | Vercel's production URL | Base address for report links and share previews. |
 
 Put them in `.env.local` for local development (it is git-ignored). Every service used here has a free plan that is enough to run the app.

@@ -1,6 +1,6 @@
 # Tests
 
-56 automated tests in 10 files. They need no keys, no network and no running database: the storage tests start a real Postgres inside the test process.
+58 automated tests in 10 files. They need no keys, no network and no running database: the storage tests start a real Postgres inside the test process.
 
 ```bash
 npm ci
@@ -80,7 +80,7 @@ GitHub Actions runs lint, type-check and all tests on every push to `main`.
 | prices the worst case high enough to stay under $5 a day per instance | Worst-case estimate |
 | takes the first address from x-forwarded-for | Finding the caller's IP |
 
-## Saved reports, leads and shared limits (11 tests)
+## Saved reports, leads and shared limits (13 tests)
 
 ### `src/lib/reports/__tests__/store.test.ts`
 
@@ -102,6 +102,8 @@ GitHub Actions runs lint, type-check and all tests on every push to `main`.
 | links to the report and leaves out text the visitor typed | The email can't carry someone else's message |
 | doesn't promise savings to an efficient setup | Honest wording |
 | reports failure instead of throwing | A mail outage doesn't break lead capture |
+| sends through Gmail when it is set up, from that address, without touching Resend | The free sender is used |
+| reports a Gmail failure as not sent, and uses Resend when Gmail isn't set up | A wrong password doesn't break lead capture |
 
 ## Form and prices (12 tests)
 
@@ -129,5 +131,5 @@ GitHub Actions runs lint, type-check and all tests on every push to `main`.
 
 ## Not covered by automated tests
 
-- Real calls to Groq and Resend. The tests use fixed answers.
+- Real calls to Groq and Gmail. The tests use fixed answers.
 - The page itself. I check the form, report, sharing and error states by hand in a browser, and speed and accessibility with Lighthouse.
