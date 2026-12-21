@@ -51,4 +51,4 @@ Three conversations with people who pay for LLM or AI APIs, held between 17 and 
 
 **Most surprising thing:** Their biggest worry was predicting API costs as the company grows: how more customer demand would change their running costs and profitability.
 
-**What it changed in TokenTrim:** I would add cost tracking across providers and a growth forecast, so users can try different workload scenarios and see their monthly and annual API spend before they expand.
+**What it changed in TokenTrim:** I added "What if your usage grows?" to the report: it shows the same workloads at 2× to 10× today's volume, with and without the recommended changes. Cost tracking across providers is still an idea.
