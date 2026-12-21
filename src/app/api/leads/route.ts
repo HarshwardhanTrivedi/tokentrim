@@ -3,7 +3,7 @@ import { buildReport } from "@/lib/engine/optimize";
 import { fail, readJson } from "@/lib/http";
 import { clientIp } from "@/lib/intake/guard";
 import { purgeOldHits, takeHits } from "@/lib/limits";
-import { reportEmail, sendEmail } from "@/lib/reports/email";
+import { deliverEmail, mailEnv, reportEmail } from "@/lib/reports/email";
 import { LeadSchema, MAX_LEAD_BYTES } from "@/lib/reports/schema";
 import { getPublicLines, markLeadEmail, saveLead } from "@/lib/reports/store";
 import { reportUrl } from "@/lib/site";
@@ -39,10 +39,10 @@ export async function POST(request: Request) {
     const leadId = lines && (await saveLead(db, lead));
     if (!leadId) return fail(404, "report_not_found");
 
-    const emailed = await sendEmail(
+    const emailed = await deliverEmail(
       lead.email,
       reportEmail(lead.kind, buildReport(lines), reportUrl(lead.reportId)),
-      { apiKey: process.env.RESEND_API_KEY, from: process.env.EMAIL_FROM },
+      mailEnv(),
     );
     await markLeadEmail(db, leadId, emailed ? "sent" : "failed");
     return Response.json({ emailed });

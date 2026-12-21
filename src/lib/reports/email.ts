@@ -1,3 +1,4 @@
+import nodemailer from "nodemailer";
 import type { Report } from "../engine/optimize";
 import { formatUsd } from "../labels";
 import type { Lead } from "./schema";
@@ -35,6 +36,62 @@ export function reportEmail(kind: Lead["kind"], report: Report, url: string): Me
 <p style="font-size:13px;color:#57534e">${url}</p>
 <p style="font-size:13px;color:#57534e">${why}</p></div>`,
   };
+}
+
+export interface MailEnv {
+  gmailUser?: string;
+  gmailAppPassword?: string;
+  resendApiKey?: string;
+  from?: string;
+}
+
+export function mailEnv(): MailEnv {
+  return {
+    gmailUser: process.env.GMAIL_USER?.trim(),
+    // Google shows app passwords in groups of four with spaces; the spaces aren't part of it.
+    gmailAppPassword: process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, ""),
+    resendApiKey: process.env.RESEND_API_KEY,
+    from: process.env.EMAIL_FROM,
+  };
+}
+
+type Transport = Pick<ReturnType<typeof nodemailer.createTransport>, "sendMail">;
+
+/**
+ * Sends through a Gmail account with an app password: free, and unlike Resend without a
+ * domain it can reach any address. Falls back to Resend when Gmail isn't configured.
+ * False on any failure: the lead is already saved and the link still works.
+ */
+export async function deliverEmail(
+  to: string,
+  message: Message,
+  env: MailEnv,
+  deps: { transport?: (user: string, pass: string) => Transport; fetcher?: typeof fetch } = {},
+): Promise<boolean> {
+  if (!env.gmailUser || !env.gmailAppPassword) {
+    return sendEmail(to, message, { apiKey: env.resendApiKey, from: env.from }, deps.fetcher);
+  }
+  const transport =
+    deps.transport ??
+    ((user: string, pass: string) =>
+      nodemailer.createTransport({
+        service: "gmail",
+        auth: { user, pass },
+        connectionTimeout: 8_000,
+        socketTimeout: 8_000,
+      }));
+  try {
+    await transport(env.gmailUser, env.gmailAppPassword).sendMail({
+      from: { name: "TokenTrim", address: env.gmailUser },
+      to,
+      ...message,
+    });
+    return true;
+  } catch (error) {
+    const code = (error as { code?: unknown; responseCode?: unknown }) ?? {};
+    console.error("Gmail could not send an email:", code.code ?? "", code.responseCode ?? "");
+    return false;
+  }
 }
 
 /** Sends through Resend. False on any failure: the lead is already saved and the link still works. */

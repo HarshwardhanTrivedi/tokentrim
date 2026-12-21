@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildReport } from "../../engine/optimize";
 import type { WorkloadLine } from "../../types";
-import { reportEmail, sendEmail } from "../email";
+import { deliverEmail, reportEmail, sendEmail } from "../email";
 
 const line: WorkloadLine = {
   id: "a",
@@ -40,5 +40,34 @@ describe("report email", () => {
     expect(down).not.toHaveBeenCalled();
     expect(await sendEmail("a@b.test", message, { apiKey: "k" }, down)).toBe(false);
     expect(await sendEmail("a@b.test", message, { apiKey: "k" }, refused)).toBe(false);
+  });
+});
+
+describe("deliverEmail", () => {
+  const message = { subject: "s", text: "t", html: "<p>t</p>" };
+  const gmail = { gmailUser: "tokentrim@gmail.test", gmailAppPassword: "abcdabcdabcdabcd" };
+
+  it("sends through Gmail when it is set up, from that address, without touching Resend", async () => {
+    const sendMail = vi.fn().mockResolvedValue({});
+    const transport = vi.fn(() => ({ sendMail }));
+    const fetcher = vi.fn<typeof fetch>();
+    const env = { ...gmail, resendApiKey: "k" };
+    expect(await deliverEmail("a@b.test", message, env, { transport, fetcher })).toBe(true);
+    expect(transport).toHaveBeenCalledWith(gmail.gmailUser, gmail.gmailAppPassword);
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: "a@b.test", from: { name: "TokenTrim", address: gmail.gmailUser } }),
+    );
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("reports a Gmail failure as not sent, and uses Resend when Gmail isn't set up", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const sendMail = vi.fn().mockRejectedValue(Object.assign(new Error("no"), { code: "EAUTH" }));
+    expect(await deliverEmail("a@b.test", message, gmail, { transport: () => ({ sendMail }) })).toBe(false);
+
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("{}"));
+    const env = { gmailUser: gmail.gmailUser, resendApiKey: "k" };
+    expect(await deliverEmail("a@b.test", message, env, { fetcher })).toBe(true);
+    expect(fetcher).toHaveBeenCalledOnce();
   });
 });
