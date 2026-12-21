@@ -1,5 +1,6 @@
 import type { Report } from "@/lib/engine/optimize";
 import type { WorkloadLine } from "@/lib/types";
+import { GrowthForecast } from "./GrowthForecast";
 import { ReportView } from "./ReportView";
 import { SaveReport } from "./SaveReport";
 
@@ -15,6 +16,7 @@ export interface OwnerReportProps {
 export function OwnerReport({ report, lines, inputsKey, stale }: OwnerReportProps) {
   return (
     <ReportView report={report} lines={lines} stale={stale}>
+      <GrowthForecast lines={lines} />
       <SaveReport key={inputsKey} report={report} lines={lines} />
     </ReportView>
   );
