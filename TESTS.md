@@ -1,6 +1,6 @@
 # Tests
 
-58 automated tests in 10 files. They need no keys, no network and no running database: the storage tests start a real Postgres inside the test process.
+61 automated tests in 10 files. They need no keys, no network and no running database: the storage tests start a real Postgres inside the test process.
 
 ```bash
 npm ci
@@ -11,7 +11,7 @@ npx vitest run src/lib/engine/__tests__/optimize.test.ts   # one file
 
 GitHub Actions runs lint, type-check and all tests on every push to `main`.
 
-## Cost engine (14 tests)
+## Cost engine (17 tests)
 
 ### `src/lib/engine/__tests__/optimize.test.ts`
 
@@ -36,6 +36,14 @@ GitHub Actions runs lint, type-check and all tests on every push to `main`.
 | gives no caching saving when the repeated prefix is too short to cache | The 1,024-token minimum |
 | bills cached tokens as a blend of cache writes and reads | Cache-write cost isn't ignored |
 | halves the batched share and ignores batch for providers without a batch API | The batch lever |
+
+### `src/lib/engine/__tests__/forecast.test.ts`
+
+| Test | What it covers |
+|---|---|
+| at 1x is exactly today's report | The growth view starts from the real report |
+| scales bills and savings with volume, keeping the same recommendations | "What if your usage grows?" |
+| refuses a factor that isn't a positive number | Bad input can't produce a report |
 
 ## Validating LLM output (13 tests)
 
