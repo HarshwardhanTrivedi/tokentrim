@@ -22,7 +22,7 @@ export function PriceTicker() {
         <ul className="flex">{items}</ul>
         <ul className="flex">{items}</ul>
       </div>
-      <p className="pointer-events-none absolute inset-y-0 left-0 flex items-center bg-gradient-to-r from-stone-950 via-stone-950 to-transparent pr-10 pl-4 text-xs font-semibold tracking-wider text-stone-400 uppercase sm:pl-6">
+      <p className="pointer-events-none absolute inset-y-0 left-0 flex items-center bg-stone-950 pr-3 pl-4 text-xs font-semibold tracking-wider text-stone-400 uppercase after:absolute after:inset-y-0 after:left-full after:w-16 after:bg-gradient-to-r after:from-stone-950 after:to-transparent sm:pl-6">
         Per 1M tokens
       </p>
     </div>
