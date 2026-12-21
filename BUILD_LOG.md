@@ -123,3 +123,31 @@ One entry per day, written at the end of each day. Assumptions I made instead of
 - Meterline buys capacity at 30% off list and sells it at 20% off, customers stay 24 months, and my time costs $60 an hour (`UNIT_ECONOMICS.md`).
 
 **Tomorrow:** Add a hosted database and email, test both on the live site, write `RETRO.md` and `CUSTOMER_CONVERSATIONS.md`, and record the demo video.
+
+## Day 6 — 2026-12-21
+**Hours worked:** 3
+**Shipped today:**
+- A Postgres database on Neon's free plan, added through Vercel. Share links now work on the live site.
+- Report emails through a Gmail account with an app password, which is free and can send to anyone. Resend stays as the fallback. I sent myself a report from the live site and it reached the inbox with the right numbers and a working link.
+- `.env.example`, listing every setting the app reads.
+- `CUSTOMER_CONVERSATIONS.md`, with notes from three conversations (17, 19 and 21 Dec).
+- "What if your usage grows?" on the report, built from the third conversation. It shows the bill at 2× to 10× today's volume, with and without the changes. Tests up to 61.
+- A new look for the landing page. The hero is a till receipt, worked out by the real engine, that prints, gets snipped and shows the yearly saving. Below it are a ticker of every model's price, steps joined by a cut line, a section on the four ways a bill gets smaller (figures counted from the price list), and a dark footer. Lighthouse still gives 100 for Performance, Accessibility and Best Practices.
+- A first draft of `RETRO.md`.
+- Used Claude Code for the code, the checks and drafting the documents.
+
+**Learned:**
+- Lighthouse checks contrast while animations are still running. Text that faded in was measured half transparent, and Accessibility fell to 96. The receipt now types out its lines with a clip instead, so the text always has full contrast.
+- I named a CSS animation `spin`. Tailwind already has one with that name, so instead of turning the border it rotated the whole input box.
+- A conversation can change the plan the same day. R.M.'s team expects its usage to grow, and the report had no way to show that until today.
+
+**Stuck on:**
+- Creating the tables in Vercel's SQL editor failed with "cannot insert multiple commands into a prepared statement", and Read-only was ticked. I unticked it and ran the four `CREATE TABLE` statements one at a time.
+- The redeploy dialog sat on a spinner for minutes. I cancelled it and pushed a small commit, which deployed with the new settings.
+- Google's App passwords page isn't in the account menu. I found it by going to myaccount.google.com/apppasswords directly.
+
+**Assumptions made today:**
+- The growth view only scales the number of requests and keeps today's list prices. It ignores volume discounts, and the report says so.
+- Gmail's daily sending limit is enough for the number of reports we expect at launch.
+
+**Tomorrow:** Finish `RETRO.md`, record the demo video, reread `GTM.md` and `UNIT_ECONOMICS.md` for the interview, and submit the form.
